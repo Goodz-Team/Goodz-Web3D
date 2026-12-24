@@ -134,6 +134,8 @@ Goodz-Web3D/
 └── server/               # 可选的 Express 5 静态托管与 API 代理服务
 ```
 
+> **关于代码理解**：核心模块目录下都配有说明文档，想深入了解架构、材质参数或 Shader 实现，直接 `git clone` 下来让 AI 解读就好 😉
+>
 > **关于示例素材**：开源版本仅包含基础 3D 模型、反射探针和通用工艺效果贴图，不包含任何第三方版权卡图。你可以自由传入自己的原创插画，快速搭建专属的 3D 电子谷子展柜或抽卡展示页。
 
 ---
@@ -141,6 +143,8 @@ Goodz-Web3D/
 ## About (English)
 
 **Goodz-Web3D** is an open-source WebGL 3D collectibles rendering engine built with **Babylon.js**, **TypeScript**, and **Vite** (Global: [goodz.com](https://goodz.com/) | China: [goodz.work](https://goodz.work/)). Designed for digital merchandise ("goods" / *guzzi*)—including tin badges, instant film prints, acrylic charms/standees/blocks, multi-effect trading cards, and foil packaging—it brings tactile physical craft effects (holo/laser foil, glitter, hot-stamping, gloss varnish, thick acrylic refraction, and real-time shadows) to desktop and mobile browsers via a linear-color-space rendering pipeline and an embeddable ESM/iframe SDK.
+
+*Want to dive into the codebase or shaders? Just `git clone` the repository and let AI walk you through it.*
 
 ---
 
