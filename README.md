@@ -6,6 +6,7 @@
 
 *Bring physical collectibles to life on the web — a Babylon.js WebGL 3D rendering engine for digital goods.*
 
+[![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
 [![Website (CN)](https://img.shields.io/badge/Website_(CN)-goodz.work-FF6B81.svg)](https://goodz.work/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![Babylon.js](https://img.shields.io/badge/Babylon.js-9.x-BB464B.svg)](https://www.babylonjs.com/)
@@ -13,7 +14,7 @@
 [![Vite](https://img.shields.io/badge/Vite-8.x-646CFF.svg)](https://vite.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.12-339933.svg)](https://nodejs.org/)
 
-🌐 **官网（国内站）**：[https://goodz.work/](https://goodz.work/)
+🌐 **官网**：国际站 [https://goodz.com/](https://goodz.com/) ｜ 国内站 [https://goodz.work/](https://goodz.work/)
 
 </div>
 
@@ -139,7 +140,7 @@ Goodz-Web3D/
 
 ## About (English)
 
-**Goodz-Web3D** is an open-source WebGL 3D collectibles rendering engine built with **Babylon.js**, **TypeScript**, and **Vite** (China site: [goodz.work](https://goodz.work/)). Designed for digital merchandise ("goods" / *guzzi*)—including tin badges, instant film prints, acrylic charms/standees/blocks, multi-effect trading cards, and foil packaging—it brings tactile physical craft effects (holo/laser foil, glitter, hot-stamping, gloss varnish, thick acrylic refraction, and real-time shadows) to desktop and mobile browsers via a linear-color-space rendering pipeline and an embeddable ESM/iframe SDK.
+**Goodz-Web3D** is an open-source WebGL 3D collectibles rendering engine built with **Babylon.js**, **TypeScript**, and **Vite** (Global: [goodz.com](https://goodz.com/) | China: [goodz.work](https://goodz.work/)). Designed for digital merchandise ("goods" / *guzzi*)—including tin badges, instant film prints, acrylic charms/standees/blocks, multi-effect trading cards, and foil packaging—it brings tactile physical craft effects (holo/laser foil, glitter, hot-stamping, gloss varnish, thick acrylic refraction, and real-time shadows) to desktop and mobile browsers via a linear-color-space rendering pipeline and an embeddable ESM/iframe SDK.
 
 ---
 
