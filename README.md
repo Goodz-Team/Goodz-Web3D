@@ -2,9 +2,9 @@
 
 # ✨ Goodz-Web3D
 
-**在浏览器里真实地「盘谷子」—— 开源 WebGL 电子谷子 3D 渲染引擎**
+**在浏览器里真实地「盘谷子、赏闪卡」—— 开源 WebGL 电子谷子与收藏卡牌 3D 渲染引擎**
 
-*Bring physical collectibles to life on the web — a Babylon.js WebGL 3D rendering engine for digital goods.*
+*Bring physical collectibles & trading cards to life on the web — a Babylon.js WebGL 3D rendering engine for digital goods and cards.*
 
 [![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
 [![Website (CN)](https://img.shields.io/badge/Website_(CN)-goodz.work-FF6B81.svg)](https://goodz.work/)
@@ -22,18 +22,18 @@
 
 ## 为什么做 Goodz-Web3D？
 
-实体谷子的灵魂从来不只是一张平面图，而是**指尖转动物件那一刻的光影流转**——
+实体谷子与收藏卡牌的灵魂从来不只是一张平面图，而是**指尖转动物件那一刻的光影流转**——
 
-- 吧唧在不同角度下浮现的**细闪、镭射底纹、局部烫金**，以及背面金属拉丝与别针投下的微阴影；
-- 拍立得相纸表面的**珠光质感与烫金 / 烫银**；
-- 厚亚克力挂件、立牌、方砖切面中透出的**透明玻璃折射、边缘高光与双面夹层印刷**；
-- 工艺卡牌表面交错叠加的**多层镭射、局部光油、覆膜与折光暗纹**。
+- **收藏卡牌 / 闪卡**在光线下交错浮现的**多层镭射、局部光油、烫金、覆膜、折光暗纹与双层 Fresnel 高光**；
+- **吧唧**在不同角度下浮现的**细闪、镭射底纹、局部烫金**，以及背面金属拉丝与别针投下的微阴影；
+- **拍立得相纸**表面的**珠光质感与烫金 / 烫银**；
+- **厚亚克力挂件、立牌、方砖**切面中透出的**透明玻璃折射、边缘高光与双面夹层印刷**。
 
-**Goodz-Web3D** 将这些实体周边工艺搬进浏览器：基于 **Babylon.js + TypeScript + 自定义 GLSL 着色器**，采用完整的 **Linear Color Space** 渲染管线，让用户在桌面端与移动端都能零安装、低门槛地体验「电子谷子」的真实材质与手感。
+**Goodz-Web3D** 将这些实体周边与卡牌工艺搬进浏览器：基于 **Babylon.js + TypeScript + 自定义 GLSL 着色器**，采用完整的 **Linear Color Space** 渲染管线，让用户在桌面端与移动端都能零安装、低门槛地体验「电子谷子」与「3D 闪卡」的真实材质与手感。
 
 ---
 
-## 支持的电子谷子品类
+## 支持的电子谷子与卡牌品类
 
 引擎采用轻量 Catalog 注册 + 按品类动态 `import()` 懒加载架构，目前已覆盖 **9 大品类**：
 
@@ -142,7 +142,7 @@ Goodz-Web3D/
 
 ## About (English)
 
-**Goodz-Web3D** is an open-source WebGL 3D collectibles rendering engine built with **Babylon.js**, **TypeScript**, and **Vite** (Global: [goodz.com](https://goodz.com/) | China: [goodz.work](https://goodz.work/)). Designed for digital merchandise ("goods" / *guzzi*)—including tin badges, instant film prints, acrylic charms/standees/blocks, multi-effect trading cards, and foil packaging—it brings tactile physical craft effects (holo/laser foil, glitter, hot-stamping, gloss varnish, thick acrylic refraction, and real-time shadows) to desktop and mobile browsers via a linear-color-space rendering pipeline and an embeddable ESM/iframe SDK.
+**Goodz-Web3D** is an open-source WebGL 3D collectibles and trading cards rendering engine built with **Babylon.js**, **TypeScript**, and **Vite** (Global: [goodz.com](https://goodz.com/) | China: [goodz.work](https://goodz.work/)). Designed for digital cards and merchandise ("goods" / *guzzi*)—including multi-effect collectible cards, tin badges, instant film prints, acrylic charms/standees/blocks, and foil packaging—it brings tactile physical craft effects (holo/laser foil, glitter, hot-stamping, gloss varnish, refraction patterns, thick acrylic refraction, and real-time shadows) to desktop and mobile browsers via a linear-color-space rendering pipeline and an embeddable ESM/iframe SDK.
 
 *Want to dive into the codebase or shaders? Just `git clone` the repository and let AI walk you through it.*
 
