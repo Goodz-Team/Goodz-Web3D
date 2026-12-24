@@ -1,0 +1,56 @@
+{
+  "name": "goodz-web3d",
+  "version": "0.1.0",
+  "description": "WebGL 3D rendering engine for digital goods & collectible cards (trading cards, badges, acrylics, instant film) powered by Babylon.js & TypeScript.",
+  "homepage": "https://github.com/yufeimr-maker/Goodz-Web3D",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yufeimr-maker/Goodz-Web3D.git"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "babylonjs",
+    "webgl",
+    "glsl",
+    "3d-viewer",
+    "collectibles",
+    "shaders",
+    "typescript",
+    "vite"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "dev:server": "cd server && npm run dev",
+    "build": "vite build --base ./",
+    "preview": "vite preview --host 0.0.0.0",
+    "start": "cd server && node --import tsx index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint",
+    "test": "node --import tsx --test \"src/**/*.test.{js,mjs,ts,mts}\"",
+    "test:cubemap": "node --import tsx --test src/cardbag/cubemapOptions.test.mjs src/rendering/cubemap/*.test.mjs",
+    "ci": "npm run check && npm test && npm run build",
+    "docs:debug:check": "node scripts/check-debug-docs.cjs",
+    "ts:def": "node scripts/ts-nav.cjs definition",
+    "ts:refs": "node scripts/ts-nav.cjs references",
+    "ts:info": "node scripts/ts-nav.cjs quickinfo",
+    "ts:symbols": "node scripts/ts-nav.cjs document-symbols",
+    "ts:diag": "node scripts/ts-nav.cjs diagnostics",
+    "ts:workspace-symbols": "node scripts/ts-nav.cjs workspace-symbols"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "9.6.2",
+    "@babylonjs/loaders": "9.6.2",
+    "@eslint/js": "^10.0.1",
+    "canvas": "^3.2.3",
+    "eslint": "^10.4.0",
+    "globals": "^17.6.0",
+    "tsx": "^4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.60.0",
+    "vite": "8.0.11"
+  }
+}

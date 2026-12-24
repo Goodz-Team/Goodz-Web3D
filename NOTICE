@@ -1,0 +1,40 @@
+Goodz-Web3D
+Copyright 2025-2026 Goodz
+
+This product includes software licensed under the Apache License, Version 2.0
+(see the LICENSE file for the full text of the license).
+
+-------------------------------------------------------------------------------
+DEMO ASSETS & TRADEMARKS NOTICE (ALL RIGHTS RESERVED)
+-------------------------------------------------------------------------------
+
+While the source code of Goodz-Web3D is open-sourced under Apache License 2.0,
+the demonstration artwork, character illustrations, card art, packaging graphics,
+showcase recordings, and Goodz / GoodZ brand assets located under:
+
+  - public/assets/demo/
+  - public/assets/shared/textures/bases/Tex_Badge_002.webp
+  - public/assets/shared/textures/bases/UGC_CardBack_Main_001.webp
+  - docs/media/
+
+are provided STRICTLY FOR DEMONSTRATION PURPOSES within this repository only.
+All Rights Reserved. You may not redistribute, reuse, or create commercial or
+derivative works from those artwork or brand assets without separate written
+permission from Goodz. When using Goodz-Web3D in your own projects, replace
+these demo files with your own licensed or original assets.
+
+-------------------------------------------------------------------------------
+演示素材与商标声明（仅限本仓库演示使用，保留所有权利）
+-------------------------------------------------------------------------------
+
+本仓库源代码遵循 Apache License 2.0 协议开源；但位于以下目录及路径中的演示插画、
+角色卡图、包装图案、录屏 GIF 以及 Goodz / GoodZ 品牌与商标素材仅限本仓库演示使用，
+保留所有权利（All Rights Reserved），不包含在 Apache-2.0 授权范围内：
+
+  - public/assets/demo/
+  - public/assets/shared/textures/bases/Tex_Badge_002.webp
+  - public/assets/shared/textures/bases/UGC_CardBack_Main_001.webp
+  - docs/media/
+
+未经授权不得用于商业用途、二次分发或衍生创作。在您自己的项目中集成 Goodz-Web3D 时，
+请替换为自有或已获合法授权的美术素材。

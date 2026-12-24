@@ -1,0 +1,11 @@
+# public
+
+`public` 放 Vite 原样复制到构建产物根目录的静态资源和 iframe 嵌入入口页。
+
+## 主要内容
+
+- `embed-demo.html`：零后端依赖的交互式 Embed SDK 演示页，直接以 `cardDetail` JSON 调用 `mountGoodzViewer`，内置 7 个原创示例预设，并支持编辑 JSON、旋转控制、透明背景切换以及截图 / Alpha Map 导出。
+- `embed.html`：iframe 嵌入入口页，通过 URL 查询参数传入 `cardId` 或 `ugcId` 加载指定谷子，并支持 `apiBaseUrl`、`v`/`assetVersion`、`pixelRatio`、`preview=1`、`transparentBackground=true`、`showSparkleToggle=1` 以及 `regionWidth`/`regionCenterX`/`regionCenterY` 取景参数。本地开发预览时会自动回退到 `/src/embed/goodz-viewer.ts`。
+- `assets/`：3D runtime 使用的跨品类共享模型、材质效果贴图、反射探针、后处理资源以及原创演示素材（`assets/demo/`）。具体目录划分见 [assets/README.md](./assets/README.md)。
+
+真实外部页面推荐直接 import 构建后的 `/embed/goodz-viewer.es.js` 调用 `mountGoodzViewer`，也可以用 `/embed.html` 放进 iframe。

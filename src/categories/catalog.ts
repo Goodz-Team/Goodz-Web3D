@@ -1,0 +1,56 @@
+import { ACRYLIC_CATEGORY, type AcrylicCategory, type AcrylicItem } from "./acrylic/catalog";
+import { BLOCK_CATEGORY, type BlockCategory, type BlockItem } from "./acrylic-block/catalog";
+import { BATHI_CATEGORY, type BathiCategory, type BathiItem } from "./bathi/catalog";
+import { CARD_CATEGORY, type CardCategory, type CardItem } from "./card/catalog";
+import { FILM_CATEGORY, type FilmCategory, type FilmItem } from "./film/catalog";
+import {
+  PHYSICAL_PACK_CATEGORY,
+  type PhysicalPackCategory,
+  type PhysicalPackItem
+} from "./physical/pack/catalog";
+import { STANDEE_CATEGORY, type StandeeCategory, type StandeeItem } from "./standee/catalog";
+import { UGC_BADGE_CATEGORY, type UgcBadgeCategory, type UgcBadgeItem } from "./ugc-badge/catalog";
+import { UGC_CARD_CATEGORY, type UgcCardCategory, type UgcCardItem } from "./ugc-card/catalog";
+
+export type GoodzCategory =
+  | BathiCategory
+  | FilmCategory
+  | AcrylicCategory
+  | StandeeCategory
+  | BlockCategory
+  | CardCategory
+  | PhysicalPackCategory
+  | UgcBadgeCategory
+  | UgcCardCategory;
+export type GoodzItem =
+  | BathiItem
+  | FilmItem
+  | AcrylicItem
+  | StandeeItem
+  | BlockItem
+  | CardItem
+  | PhysicalPackItem
+  | UgcBadgeItem
+  | UgcCardItem;
+
+export const GOODZ_CATEGORIES = [
+  BATHI_CATEGORY,
+  FILM_CATEGORY,
+  ACRYLIC_CATEGORY,
+  STANDEE_CATEGORY,
+  BLOCK_CATEGORY,
+  CARD_CATEGORY,
+  PHYSICAL_PACK_CATEGORY,
+  UGC_BADGE_CATEGORY,
+  UGC_CARD_CATEGORY
+] as const satisfies readonly GoodzCategory[];
+
+export const LOCAL_DEMO_CATEGORIES = GOODZ_CATEGORIES.filter((category) => category.items.length > 0);
+
+export function getCategory(categoryId: string): GoodzCategory | null {
+  return GOODZ_CATEGORIES.find((category) => category.id === categoryId) ?? null;
+}
+
+export function getCategoryItem(category: GoodzCategory, itemId: string): GoodzItem | null {
+  return category.items.find((item) => item.id === itemId) ?? null;
+}

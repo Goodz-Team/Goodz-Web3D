@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Goodz-Web3D Embed</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #viewer {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .embed-notice {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        padding: 24px;
+        color: #d8dee9;
+        font: 14px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewer"></div>
+    <script type="module">
+      const params = new URLSearchParams(window.location.search);
+      const ugcId = params.get("ugcId") || params.get("ugc_id") || undefined;
+      const cardIdParam = params.get("cardId") || params.get("card_id");
+      const cardId = cardIdParam === null ? undefined : Number(cardIdParam);
+      const preview = params.get("preview") === "1";
+      const apiBaseUrl = params.get("apiBaseUrl") || undefined;
+      const assetVersion = params.get("assetVersion") || params.get("v") || undefined;
+      const pixelRatioParam = params.get("pixelRatio");
+      const pixelRatio = pixelRatioParam === null ? undefined : Number(pixelRatioParam);
+      const debugDrawRegion =
+        params.get("debugRegion") === "1" ||
+        params.get("debugRegion") === "true" ||
+        params.get("debugDrawRegion") === "1" ||
+        params.get("debugDrawRegion") === "true";
+      const transparentParam = params.get("transparentBackground") ?? params.get("transparent") ?? "false";
+      const transparentBackground = transparentParam === "1" || transparentParam === "true";
+      const showSparkleToggle =
+        params.get("showSparkleToggle") === "1" || params.get("showSparkleToggle") === "true";
+      const regionWidthParam = params.get("regionWidth");
+      const regionCenterXParam = params.get("regionCenterX");
+      const regionCenterYParam = params.get("regionCenterY");
+      const displayRegion = regionWidthParam === null && regionCenterXParam === null && regionCenterYParam === null
+        ? undefined
+        : {
+            width: Number(regionWidthParam ?? Number.NaN),
+            center: {
+              x: Number(regionCenterXParam ?? Number.NaN),
+              y: Number(regionCenterYParam ?? Number.NaN)
+            }
+          };
+      const container = document.querySelector("#viewer");
+
+      function isLocalDevHost(hostname) {
+        const normalized = hostname.toLowerCase();
+        return normalized === "localhost" ||
+          normalized === "127.0.0.1" ||
+          normalized === "::1" ||
+          normalized.startsWith("10.") ||
+          normalized.startsWith("192.168.") ||
+          /^172\.(1[6-9]|2\d|3[0-1])\./.test(normalized);
+      }
+
+      async function loadEmbedApi() {
+        try {
+          return { api: await import("./embed/goodz-viewer.es.js"), isLocalDevModule: false };
+        } catch (error) {
+          if (!isLocalDevHost(window.location.hostname)) {
+            throw error;
+          }
+
+          return { api: await import("/src/embed/goodz-viewer.ts"), isLocalDevModule: true };
+        }
+      }
+
+      if (!ugcId && !Number.isFinite(cardId)) {
+        document.body.dataset.goodzEmbed = "idle";
+        container.innerHTML =
+          '<div class="embed-notice">Provide <code>?cardId=&lt;id&gt;</code> or <code>?ugcId=&lt;id&gt;</code> in the URL, or use the ESM API <code>mountGoodzViewer({ container, cardDetail })</code>.</div>';
+      } else {
+        document.body.dataset.goodzEmbed = "loading";
+
+        const { api, isLocalDevModule } = await loadEmbedApi();
+        const resolvedApiBaseUrl = apiBaseUrl || (isLocalDevModule ? window.location.origin : undefined);
+
+        const mount = preview ? api.mountGoodzViewerPreview : api.mountGoodzViewer;
+        mount({
+          container,
+          ...(ugcId ? { ugcId } : { cardId }),
+          apiBaseUrl: resolvedApiBaseUrl,
+          assetVersion,
+          pixelRatio,
+          displayRegion,
+          debugDrawRegion,
+          showSparkleToggle,
+          transparentBackground
+        })
+          .then((viewer) => {
+            window.goodzEmbedViewer = viewer;
+            document.body.dataset.goodzEmbed = "ready";
+          })
+          .catch((error) => {
+            document.body.dataset.goodzEmbed = "error";
+            console.error("Failed to mount Goodz-Web3D viewer", error);
+          });
+      }
+    </script>
+  </body>
+</html>

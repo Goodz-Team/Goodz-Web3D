@@ -1,0 +1,129 @@
+/**
+ * Item detail payload types and optional API fetch helpers for the embed SDK.
+ *
+ * Pass `cardDetail` directly to `mountGoodzViewer` for zero-backend usage,
+ * or configure `/api/card-detail` and `/api/ugc-detail` endpoints returning
+ * `{ data: { success: true, card, materials } }`.
+ */
+
+import type { ThumbnailRegion } from "../runtime/viewerTypes";
+
+export type CardMaterialCollection = {
+  id: string;
+  Front: string[];
+  Middle: string[];
+  Back: string[];
+  Main: string[];
+  Front_DisplayCase: string[];
+  Middle_DisplayCase: string[];
+  Back_DisplayCase: string[];
+};
+
+export type CardDetailResponse = {
+  data: {
+    success: boolean;
+    card: CardDetail;
+    materials?: CardMaterialCollection | null;
+  };
+};
+
+export type CardDetail = {
+  id: number | string;
+  name: string;
+  type: string;
+  base_img_ui: string;
+  main_texture: string;
+  description?: string;
+  thumbnail_region?: ThumbnailRegion;
+  goodz_material?: string;
+  main_texture_sample?: string | null;
+  masking_ink_texture?: string | null;
+  gloss_varnish_texture?: string | null;
+  normal_map_texture?: string | null;
+  hot_stamping_texture?: string | null;
+  coating_texture?: string | null;
+  holographic_texture?: string | null;
+  refraction_pattern?: string | null;
+  refraction_pattern_mask?: string | null;
+  back_texture?: string | null;
+  base_img_ui_back?: string | null;
+  main_texture_back?: string | null;
+  packStickerImg?: string | null;
+  masking_ink_texture_back?: string | null;
+  gloss_varnish_texture_back?: string | null;
+  normal_map_texture_back?: string | null;
+  base_3d_web?: string | null;
+};
+
+export type FetchCardDetailOptions = {
+  cardId: number;
+  apiEndpoint: string;
+  signal?: AbortSignal;
+};
+
+export type FetchUgcDetailOptions = {
+  ugcId: string | number;
+  apiEndpoint: string;
+  signal?: AbortSignal;
+};
+
+export type CardDetailResult = {
+  card: CardDetail;
+  materials?: CardMaterialCollection | null;
+};
+
+export async function fetchCardDetail(options: FetchCardDetailOptions): Promise<CardDetailResult> {
+  options.signal?.throwIfAborted();
+  const response = await fetch(options.apiEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ card_id: options.cardId }),
+    signal: options.signal
+  });
+  if (!response.ok) {
+    throw new Error(`Card detail API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  const json: CardDetailResponse = await response.json();
+
+  if (!json.data?.success) {
+    throw new Error(`Card detail API returned success=false for card_id=${options.cardId}`);
+  }
+
+  if (!json.data.card) {
+    throw new Error(`Card detail API returned no card data for card_id=${options.cardId}`);
+  }
+
+  return {
+    card: json.data.card,
+    materials: json.data.materials
+  };
+}
+
+export async function fetchUgcDetail(options: FetchUgcDetailOptions): Promise<CardDetailResult> {
+  options.signal?.throwIfAborted();
+  const response = await fetch(options.apiEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ugc_id: options.ugcId }),
+    signal: options.signal
+  });
+  if (!response.ok) {
+    throw new Error(`UGC detail API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  const json: CardDetailResponse = await response.json();
+
+  if (!json.data?.success) {
+    throw new Error(`UGC detail API returned success=false for ugc_id=${options.ugcId}`);
+  }
+
+  if (!json.data.card) {
+    throw new Error(`UGC detail API returned no card data for ugc_id=${options.ugcId}`);
+  }
+
+  return {
+    card: json.data.card,
+    materials: json.data.materials
+  };
+}

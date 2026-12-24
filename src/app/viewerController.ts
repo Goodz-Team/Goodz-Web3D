@@ -1,0 +1,161 @@
+import { createGoodzViewer, type GoodzCategory, type GoodzItem } from "../categories";
+import {
+  createLoadingTimelineContext,
+  loadingDurationSince,
+  writeLoadingTimelineMark
+} from "../debug/loadingTimeline";
+import { writeDebugLog } from "../debug/log";
+import { getImageDimensionLimitUserMessage } from "../platform/imageLimits";
+import type { ViewerRuntime } from "../runtime/viewerTypes";
+import {
+  hideViewerCanvas,
+  prepareViewerCanvas,
+  revealViewerCanvas
+} from "./ui/viewer/loading";
+import { getAppCopy, getItemDisplayName } from "./ui/copy";
+import { createViewerLayerDebug, renderViewerShell } from "./ui/viewer/shell";
+import { parseRoute } from "./router";
+
+type ViewerControllerOptions = {
+  app: HTMLDivElement;
+  canvas: HTMLCanvasElement;
+};
+
+export function createViewerController({ app, canvas }: ViewerControllerOptions) {
+  let activeViewer: ViewerRuntime | null = null;
+  let activeViewerRouteKey: string | null = null;
+  let viewerRequestId = 0;
+  let viewerCreationQueue: Promise<void> = Promise.resolve();
+
+  function disposeActiveViewer() {
+    activeViewer?.dispose();
+    activeViewer = null;
+    activeViewerRouteKey = null;
+  }
+
+  function renderViewerStatus(
+    category: GoodzCategory,
+    item: GoodzItem,
+    status: "loading" | "ready" | "error",
+    statusMessage?: string
+  ) {
+    app.innerHTML = renderViewerShell(category, item, status, statusMessage);
+    if (status === "ready" && activeViewer?.layerDebug) {
+      const { controls, preview } = createViewerLayerDebug(activeViewer.layerDebug);
+      app.append(preview);
+      app.querySelector(".viewer-ui")?.append(controls);
+    }
+  }
+
+  function disposeViewer() {
+    viewerRequestId += 1;
+    disposeActiveViewer();
+    hideViewerCanvas(canvas);
+  }
+
+  function isCurrentViewerRequest(requestId: number, category: GoodzCategory, item: GoodzItem) {
+    const route = parseRoute();
+    return (
+      requestId === viewerRequestId &&
+      route.view === "item" &&
+      route.category.id === category.id &&
+      route.item.id === item.id
+    );
+  }
+
+  async function ensureViewer(category: GoodzCategory, item: GoodzItem) {
+    const requestId = ++viewerRequestId;
+    const routeKey = `${category.id}/${item.id}`;
+    const loadingTimeline = createLoadingTimelineContext({
+      categoryId: category.id,
+      itemId: item.id
+    });
+
+    writeLoadingTimelineMark("loading.app.request.start", loadingTimeline, {
+      routeKey
+    });
+
+    if (activeViewer && activeViewerRouteKey === routeKey) {
+      revealViewerCanvas(canvas);
+      renderViewerStatus(category, item, "ready");
+      writeLoadingTimelineMark("loading.app.cacheHit", loadingTimeline, {
+        totalMs: loadingDurationSince(loadingTimeline.loadingStartedAt)
+      });
+      return;
+    }
+
+    disposeActiveViewer();
+    prepareViewerCanvas(canvas, `${getItemDisplayName(item)} ${getAppCopy().viewerAriaSuffix}`);
+    renderViewerStatus(category, item, "loading");
+    writeLoadingTimelineMark("loading.app.spinner.shown", loadingTimeline);
+
+    const queueStartedAt = performance.now();
+    writeLoadingTimelineMark("loading.app.queue.wait.start", loadingTimeline);
+    const createCurrentViewer = async () => {
+      writeLoadingTimelineMark("loading.app.queue.wait.done", loadingTimeline, {
+        durationMs: loadingDurationSince(queueStartedAt)
+      });
+
+      if (!isCurrentViewerRequest(requestId, category, item)) {
+        writeLoadingTimelineMark("loading.app.request.staleBeforeCreate", loadingTimeline);
+        return;
+      }
+
+      const createStartedAt = performance.now();
+      try {
+        writeLoadingTimelineMark("loading.app.viewerCreate.start", loadingTimeline);
+        const runtime = await createGoodzViewer(canvas, category, item, {
+          loadingTimeline
+        });
+        writeLoadingTimelineMark("loading.app.viewerCreate.done", loadingTimeline, {
+          durationMs: loadingDurationSince(createStartedAt)
+        });
+
+        if (!isCurrentViewerRequest(requestId, category, item)) {
+          writeLoadingTimelineMark("loading.app.request.staleAfterCreate", loadingTimeline);
+          runtime.dispose();
+          return;
+        }
+
+        activeViewer = runtime;
+        activeViewerRouteKey = routeKey;
+        revealViewerCanvas(canvas);
+        renderViewerStatus(category, item, "ready");
+        writeLoadingTimelineMark("loading.app.ready", loadingTimeline, {
+          totalMs: loadingDurationSince(loadingTimeline.loadingStartedAt)
+        });
+      } catch (error) {
+        if (!isCurrentViewerRequest(requestId, category, item)) {
+          writeLoadingTimelineMark("loading.app.request.staleAfterError", loadingTimeline);
+          return;
+        }
+
+        activeViewer = null;
+        activeViewerRouteKey = null;
+        hideViewerCanvas(canvas);
+        renderViewerStatus(category, item, "error", getImageDimensionLimitUserMessage(error) ?? undefined);
+        writeLoadingTimelineMark("loading.app.error", loadingTimeline, {
+          durationMs: loadingDurationSince(createStartedAt),
+          totalMs: loadingDurationSince(loadingTimeline.loadingStartedAt)
+        });
+        writeDebugLog("error", "app.viewer.create.failed", {
+          categoryId: category.id,
+          itemId: item.id,
+          error
+        });
+      }
+    };
+
+    viewerCreationQueue = viewerCreationQueue
+      .catch((error) => {
+        writeDebugLog("warn", "app.viewer.queue.previousFailed", error);
+      })
+      .then(createCurrentViewer);
+    void viewerCreationQueue;
+  }
+
+  return {
+    disposeViewer,
+    ensureViewer
+  };
+}

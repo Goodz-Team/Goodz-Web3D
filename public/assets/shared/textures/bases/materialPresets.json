@@ -1,0 +1,86 @@
+[
+  {
+    "id": "OD_Rarity1",
+    "front": "face_002",
+    "middle": "Mat_CardMid_002",
+    "back": "back_002"
+  },
+  {
+    "id": "OD_Rarity2",
+    "front": "face_2_jie_du",
+    "middle": "Mat_CardMid_002",
+    "back": "back_002"
+  },
+  {
+    "id": "OD_Rarity3_Character",
+    "front": "face_3_yue_bo",
+    "middle": "Mat_CardMid_002",
+    "back": "back_002"
+  },
+  {
+    "id": "OD_Rarity3_Item",
+    "front": "face_3_mo_yao",
+    "middle": "Mat_CardMid_002",
+    "back": "back_002"
+  },
+  {
+    "id": "OD_Rarity4",
+    "front": "face_4_yue_bo",
+    "middle": "Mat_CardMid_002",
+    "back": "back_002"
+  },
+  {
+    "id": "OD_Rarity5",
+    "front": "face_5_yue_bo",
+    "middle": "Mat_CardMid_002",
+    "back": "back_002"
+  },
+  {
+    "id": "THBH_Rarity1",
+    "front": "face_002",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  },
+  {
+    "id": "THBH_Rarity2",
+    "front": "face_thbh_31",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  },
+  {
+    "id": "THBH_Rarity3",
+    "front": "face_thbh_48",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  },
+  {
+    "id": "THBH_Rarity4_56",
+    "front": "face_thbh_56",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  },
+  {
+    "id": "THBH_Rarity4_57",
+    "front": "face_thbh_57",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  },
+  {
+    "id": "THBH_Rarity4_58",
+    "front": "face_thbh_58",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  },
+  {
+    "id": "THBH_Rarity4_59",
+    "front": "face_thbh_59",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  },
+  {
+    "id": "THBH_Rarity4_60",
+    "front": "face_thbh_60",
+    "middle": "Mat_CardMid_002",
+    "back": "back_003"
+  }
+]
