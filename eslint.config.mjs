@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["artifacts/**", "dist/**", "node_modules/**", "server/node_modules/**", "public/**"],
+    ignores: ["artifacts/**", "dist/**", "node_modules/**", "public/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
