@@ -143,18 +143,7 @@ npm run docs:debug:check  # Verify debug URL parameter documentation
 
 Both servers listen on localhost by default. To test on a phone, use `npm run dev -- --host` or, after building, `npm run preview -- --host` and open the Network URL shown by Vite. Use `--host` only on a trusted network.
 
-### 5. Optional Static Production Host (`server/`)
-
-To serve the built `dist/` bundle with a lightweight Express 5 static server:
-
-```bash
-npm run build
-cd server
-npm install
-npm start -- --port 3080
-```
-
-See [`.env.example`](./.env.example) and [`server/README.md`](./server/README.md) for details.
+Deploy the generated `dist/` folder to any static host (Nginx, Cloudflare Pages, Vercel, GitHub Pages, or `npm run preview`).
 
 ---
 
@@ -269,7 +258,6 @@ Goodz-Web3D/
 │   ├── platform/         # WebGL / iOS Safari guards, CORS image loader & size limits
 │   ├── rendering/        # EXR reflection probes, real-time shadows, post-processing & cubemaps
 │   └── runtime/          # Shared viewer assembly, turntable gestures, framing & capture
-├── server/               # Optional Express 5 static file server for dist/
 ├── scripts/              # Maintenance scripts (TS navigation, debug docs check)
 └── .github/workflows/    # GitHub Actions CI
 ```

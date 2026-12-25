@@ -143,18 +143,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 开发和预览服务默认只监听本机。需要用手机查看时，运行 `npm run dev -- --host`，或在构建后运行 `npm run preview -- --host`，然后用手机打开 Vite 显示的 Network 地址。请仅在可信网络中使用 `--host`。
 
-### 5. 可选静态托管服务（`server/`）
-
-如需在生产环境直接托管构建产物 `dist/`，可使用内置的轻量 Express 5 静态文件服务：
-
-```bash
-npm run build
-cd server
-npm install
-npm start -- --port 3080
-```
-
-详见 [`.env.example`](./.env.example) 与 [`server/README.md`](./server/README.md)。
+生产构建输出的 `dist/` 为纯静态资源，可直接部署到 Nginx、Cloudflare Pages、Vercel、GitHub Pages，或使用 `npm run preview` 本地预览。
 
 ---
 
@@ -269,7 +258,6 @@ Goodz-Web3D/
 │   ├── platform/         # WebGL / iOS Safari 兼容层与 CORS / 贴图尺寸校验
 │   ├── rendering/        # EXR 反射探针、实时阴影、后处理链与 Cubemap 工具
 │   └── runtime/          # 通用 Viewer 装配、拖拽旋转手势、移动端取景与截图导出
-├── server/               # 可选的 Express 5 静态文件托管服务
 ├── scripts/              # 维护脚本（TS 代码导航、debug 文档校验）
 └── .github/workflows/    # GitHub Actions CI 工作流
 ```
