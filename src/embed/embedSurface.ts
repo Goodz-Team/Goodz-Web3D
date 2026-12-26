@@ -49,7 +49,8 @@ function ensureEmbedStyles() {
   /* Babylon 会给 canvas 设置 tabIndex（engine.canvasTabIndex 默认 1），
      点击后 canvas 获得焦点，浏览器会画默认 focus 边框，这里去掉 */
   outline: none;
-  touch-action: none;
+  /* Babylon sets touch-action: none inline when the engine starts. */
+  touch-action: pan-y !important;
   -webkit-tap-highlight-color: transparent;
 }
 
