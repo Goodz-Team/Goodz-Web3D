@@ -1,3 +1,4 @@
+import { BLOCK_CATEGORY } from "../categories/acrylic-block/catalog";
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
 import {
@@ -12,6 +13,7 @@ export type GoodzCategoryId =
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
+  | "acrylic_block"
   | "card"
   | "physical"
   | "ugc-badge"
@@ -97,6 +99,22 @@ export function buildItemFromCardDetail(
         hotStampingMaskTextureUrl: card.hot_stamping_texture || undefined,
         hotStampingNormalTextureUrl: card.normal_map_texture || undefined
       } as GoodzItem;
+
+    case "acrylic_block": {
+      // 方砖查看器按模型 ID 选择横竖相机，卡片 ID 可能是业务编号。
+      const modelName = card.base_3d_web?.split(/[?#]/, 1)[0].split("/").pop();
+      const block = BLOCK_CATEGORY.items.find((item) => modelName === `${item.id}.glb`)
+        ?? BLOCK_CATEGORY.items.find((item) => item.id === base.id)
+        ?? BLOCK_CATEGORY.items[0];
+      return {
+        ...base,
+        id: block.id,
+        ...(card.thumbnail_region && { thumbnailRegion: card.thumbnail_region }),
+        modelUrl: card.base_3d_web || block.modelUrl,
+        frontTextureUrl: card.main_texture,
+        backTextureUrl: card.main_texture_back ?? card.main_texture
+      };
+    }
 
     case "acrylic_stand":
       return {
