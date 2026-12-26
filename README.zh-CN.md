@@ -104,11 +104,11 @@
 ### 1. 克隆或下载代码
 
 ```bash
-git clone https://github.com/yufeimr-maker/Goodz-Web3D.git
+git clone https://github.com/Goodz-Team/Goodz-Web3D.git
 cd Goodz-Web3D
 ```
 
-> 也可以直接在 [GitHub 仓库页](https://github.com/yufeimr-maker/Goodz-Web3D) 点击 **Code → Download ZIP** 下载并解压到本地目录。
+> 也可以直接在 [GitHub 仓库页](https://github.com/Goodz-Team/Goodz-Web3D) 点击 **Code → Download ZIP** 下载并解压到本地目录。
 
 ### 2. 安装依赖
 
@@ -197,13 +197,15 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
   const viewer = await mountGoodzViewer({
     container: document.getElementById("viewer"),
+    displayRegion: { width: 440, center: { x: 240, y: 240 } },
     cardDetail: {
       card: {
         id: 1,
         type: "ugc-badge",
-        name: "My Custom Badge",
-        base_img_ui: "https://example.com/badge-front.webp",
-        main_texture: "https://example.com/badge-front.webp",
+        name: "我的定制吧唧",
+        // 演示图只供在本仓库里试跑，放到自己的网页上请换成你自己的图。
+        base_img_ui: "./assets/demo/badge/astrolabe-front.webp",
+        main_texture: "./assets/demo/badge/astrolabe-front.webp",
         main_texture_back: null
       },
       materials: {

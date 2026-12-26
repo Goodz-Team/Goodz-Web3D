@@ -104,11 +104,11 @@ The magic of physical collectibles and trading cards is never just a flat image�
 ### 1. Clone or Download
 
 ```bash
-git clone https://github.com/yufeimr-maker/Goodz-Web3D.git
+git clone https://github.com/Goodz-Team/Goodz-Web3D.git
 cd Goodz-Web3D
 ```
 
-> Or click **Code → Download ZIP** on [GitHub](https://github.com/yufeimr-maker/Goodz-Web3D), extract the archive, and open a terminal inside the folder.
+> Or click **Code → Download ZIP** on [GitHub](https://github.com/Goodz-Team/Goodz-Web3D), extract the archive, and open a terminal inside the folder.
 
 ### 2. Install Dependencies
 
@@ -197,13 +197,15 @@ Embed an interactive 3D collectible into any web page in just a few lines:
 
   const viewer = await mountGoodzViewer({
     container: document.getElementById("viewer"),
+    displayRegion: { width: 440, center: { x: 240, y: 240 } },
     cardDetail: {
       card: {
         id: 1,
         type: "ugc-badge",
         name: "My Custom Badge",
-        base_img_ui: "https://example.com/badge-front.webp",
-        main_texture: "https://example.com/badge-front.webp",
+        // Demo art, for trying this repository only. Use your own images on your site.
+        base_img_ui: "./assets/demo/badge/astrolabe-front.webp",
+        main_texture: "./assets/demo/badge/astrolabe-front.webp",
         main_texture_back: null
       },
       materials: {
