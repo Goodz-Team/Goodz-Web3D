@@ -141,6 +141,8 @@ npm run ci                # 完整 CI 门禁：check + test + build
 npm run docs:debug:check  # 校验 debug URL 参数文档同步
 ```
 
+开发和预览服务默认只监听本机。需要用手机查看时，运行 `npm run dev -- --host`，或在构建后运行 `npm run preview -- --host`，然后用手机打开 Vite 显示的 Network 地址。请仅在可信网络中使用 `--host`。
+
 生产构建输出的 `dist/` 为纯静态资源，可直接部署到 Nginx、Cloudflare Pages、Vercel、GitHub Pages，或使用 `npm run preview` 本地预览。
 
 ---

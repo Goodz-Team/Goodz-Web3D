@@ -141,6 +141,8 @@ npm run ci                # Full CI gate: check + test + build
 npm run docs:debug:check  # Verify debug URL parameter documentation
 ```
 
+Both servers listen on localhost by default. To test on a phone, use `npm run dev -- --host` or, after building, `npm run preview -- --host` and open the Network URL shown by Vite. Use `--host` only on a trusted network.
+
 Deploy the generated `dist/` folder to any static host (Nginx, Cloudflare Pages, Vercel, GitHub Pages, or `npm run preview`).
 
 ---
