@@ -42,13 +42,13 @@ export const UGC_BADGE_LIGHTS = {
     eulerHintDegrees: new Vector3(45, 65, 0),
     direction: new Vector3(0.640856, -0.707107, 0.298836),
     color: new Color3(1, 1, 1),
-    intensity: 0.023
+    intensity: 0.0049
   },
   directionalViolet: {
     position: new Vector3(0, 3.7, 2.16),
-    eulerHintDegrees: new Vector3(-35, -90, 0),
-    direction: new Vector3(-0.819152, 0.573576, 0),
+    eulerHintDegrees: new Vector3(36, -43, 0),
+    direction: new Vector3(-0.551748, -0.587785, 0.591678),
     color: new Color3(0.88235295, 0.7882353, 1),
-    intensity: 0.01
+    intensity: 0.0048
   }
 } as const;

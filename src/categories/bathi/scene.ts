@@ -80,13 +80,13 @@ export const BATHI_LIGHTS = {
     direction: new Vector3(0.640856, -0.707107, 0.298836),
     // Unity 的 7000 K 主光经 Mathf.CorrelatedColorTemperatureToRGB 得到线性 RGB，这里存 sRGB 供 CardBag 解码。
     color: new Color3(0.95945674, 0.9547153, 1),
-    intensity: 0.023
+    intensity: 0.0075
   },
   directionalViolet: {
     position: new Vector3(0, 3.7, 2.16),
-    eulerHintDegrees: new Vector3(-35, -90, 0),
-    direction: new Vector3(-0.819152, 0.573576, 0),
+    eulerHintDegrees: new Vector3(-45, -38, 0),
+    direction: new Vector3(-0.435338, 0.707107, 0.557208),
     color: new Color3(0.88235295, 0.7882353, 1),
-    intensity: 0.01
+    intensity: 0.0083
   }
 } as const;

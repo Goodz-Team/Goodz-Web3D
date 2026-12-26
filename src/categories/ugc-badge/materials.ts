@@ -73,7 +73,7 @@ function createFrontConfig({
     contrast: 1,
     normalPower: 1,
     specularPower: 0.015,
-    roughnessPower: 1,
+    roughnessPower: 0.88,
     laser: {
       power: 1.5,
       saturation: 0.35,
