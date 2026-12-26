@@ -110,6 +110,7 @@ export function createTurntableGestureController(options: TurntableGestureOption
   let objectPitch = pitchEnabled ? (-objectLocalEulerDegrees.x * Math.PI) / 180 : 0;
   let activeObjectPointerId: number | null = null;
   let pendingTouch = false;
+  let horizontalTouchDrag = false;
   let snapTargetYaw: number | null = null;
   let snapTargetTotalYaw: number | null = null;
   let lastSnapTimestamp = 0;
@@ -283,6 +284,7 @@ export function createTurntableGestureController(options: TurntableGestureOption
         return;
       }
 
+      horizontalTouchDrag = true;
       // Once a horizontal drag starts, keep both yaw and pitch until release.
       startObjectDrag(event);
     }
@@ -299,12 +301,19 @@ export function createTurntableGestureController(options: TurntableGestureOption
     event.preventDefault();
   }
 
+  function onTouchMove(event: TouchEvent) {
+    if (horizontalTouchDrag && event.cancelable) {
+      event.preventDefault();
+    }
+  }
+
   function endObjectDrag(event: PointerEvent) {
     if (event.pointerId !== activeObjectPointerId) {
       return;
     }
 
     activeObjectPointerId = null;
+    horizontalTouchDrag = false;
     if (pendingTouch) {
       pendingTouch = false;
       return;
@@ -316,6 +325,9 @@ export function createTurntableGestureController(options: TurntableGestureOption
     event.preventDefault();
   }
 
+  if (options.canvas.classList.contains("goodz-viewer-canvas")) {
+    options.canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+  }
   options.canvas.addEventListener("pointerdown", onPointerDown);
   options.canvas.addEventListener("pointermove", onPointerMove);
   options.canvas.addEventListener("pointerup", endObjectDrag);
@@ -327,6 +339,7 @@ export function createTurntableGestureController(options: TurntableGestureOption
     setRotation,
     getRotation,
     dispose() {
+      options.canvas.removeEventListener("touchmove", onTouchMove);
       options.canvas.removeEventListener("pointerdown", onPointerDown);
       options.canvas.removeEventListener("pointermove", onPointerMove);
       options.canvas.removeEventListener("pointerup", endObjectDrag);
