@@ -4,6 +4,8 @@
 
 **在浏览器里真实地「盘谷子、赏闪卡」—— 开源 WebGL 电子谷子与收藏卡牌 3D 渲染引擎**
 
+**▶ [在浏览器里转转看：web3d.goodz.ai](https://web3d.goodz.ai/zh/)**
+
 [English](./README.md) | **简体中文**
 
 [![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)

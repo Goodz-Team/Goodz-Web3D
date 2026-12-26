@@ -4,6 +4,8 @@
 
 **Bring physical collectibles & trading cards to life in the browser — an open-source WebGL 3D rendering engine for digital goods and cards.**
 
+**▶ [Try it in your browser: web3d.goodz.ai](https://web3d.goodz.ai)**
+
 **English** | [简体中文](./README.zh-CN.md)
 
 [![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
