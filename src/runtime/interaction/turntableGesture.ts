@@ -12,6 +12,7 @@ const TURNTABLE_SNAP = {
   epsilon: 0.0005
 } as const;
 
+const TOUCH_DRAG_THRESHOLD_PX = 6;
 const FULL_TURN_RADIANS = Math.PI * 2;
 
 /** 谷子当前朝向（度）。yaw：水平朝向，0=正面，180=背面；pitch：俯仰角。 */
@@ -108,13 +109,13 @@ export function createTurntableGestureController(options: TurntableGestureOption
   let objectYaw = (objectLocalEulerDegrees.y * Math.PI) / 180;
   let objectPitch = pitchEnabled ? (-objectLocalEulerDegrees.x * Math.PI) / 180 : 0;
   let activeObjectPointerId: number | null = null;
+  let pendingTouch = false;
+  let horizontalTouchDrag = false;
   let snapTargetYaw: number | null = null;
   let snapTargetTotalYaw: number | null = null;
   let lastSnapTimestamp = 0;
   let rotationTween: { targetYaw: number; targetPitch: number; lastTimestamp: number } | null = null;
   const lastObjectPointer = new Vector2(0, 0);
-
-  options.canvas.style.touchAction = "none";
 
   function cancelSnap() {
     snapTargetYaw = null;
@@ -250,10 +251,17 @@ export function createTurntableGestureController(options: TurntableGestureOption
     }
 
     activeObjectPointerId = event.pointerId;
-    cancelSnap();
-    rotationTween = null;
     lastObjectPointer.x = event.clientX;
     lastObjectPointer.y = event.clientY;
+    pendingTouch = event.pointerType === "touch" && getComputedStyle(options.canvas).touchAction === "pan-y";
+    if (!pendingTouch) {
+      startObjectDrag(event);
+    }
+  }
+
+  function startObjectDrag(event: PointerEvent) {
+    cancelSnap();
+    rotationTween = null;
     options.canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
   }
@@ -265,6 +273,22 @@ export function createTurntableGestureController(options: TurntableGestureOption
 
     const dx = event.clientX - lastObjectPointer.x;
     const dy = event.clientY - lastObjectPointer.y;
+    if (pendingTouch) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH_DRAG_THRESHOLD_PX) {
+        return;
+      }
+
+      pendingTouch = false;
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        activeObjectPointerId = null;
+        return;
+      }
+
+      horizontalTouchDrag = true;
+      // Once a horizontal drag starts, keep both yaw and pitch until release.
+      startObjectDrag(event);
+    }
+
     lastObjectPointer.x = event.clientX;
     lastObjectPointer.y = event.clientY;
 
@@ -277,12 +301,23 @@ export function createTurntableGestureController(options: TurntableGestureOption
     event.preventDefault();
   }
 
+  function onTouchMove(event: TouchEvent) {
+    if (horizontalTouchDrag && event.cancelable) {
+      event.preventDefault();
+    }
+  }
+
   function endObjectDrag(event: PointerEvent) {
     if (event.pointerId !== activeObjectPointerId) {
       return;
     }
 
     activeObjectPointerId = null;
+    horizontalTouchDrag = false;
+    if (pendingTouch) {
+      pendingTouch = false;
+      return;
+    }
     if (options.canvas.hasPointerCapture(event.pointerId)) {
       options.canvas.releasePointerCapture(event.pointerId);
     }
@@ -290,6 +325,9 @@ export function createTurntableGestureController(options: TurntableGestureOption
     event.preventDefault();
   }
 
+  if (options.canvas.classList.contains("goodz-viewer-canvas")) {
+    options.canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+  }
   options.canvas.addEventListener("pointerdown", onPointerDown);
   options.canvas.addEventListener("pointermove", onPointerMove);
   options.canvas.addEventListener("pointerup", endObjectDrag);
@@ -301,6 +339,7 @@ export function createTurntableGestureController(options: TurntableGestureOption
     setRotation,
     getRotation,
     dispose() {
+      options.canvas.removeEventListener("touchmove", onTouchMove);
       options.canvas.removeEventListener("pointerdown", onPointerDown);
       options.canvas.removeEventListener("pointermove", onPointerMove);
       options.canvas.removeEventListener("pointerup", endObjectDrag);
