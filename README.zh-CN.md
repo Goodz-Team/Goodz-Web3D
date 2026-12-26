@@ -203,7 +203,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
         id: 1,
         type: "ugc-badge",
         name: "我的定制吧唧",
-        // 可将下面两处路径换成自己的图片路径。
+        // 演示图只供在本仓库里试跑，放到自己的网页上请换成你自己的图。
         base_img_ui: "./assets/demo/badge/astrolabe-front.webp",
         main_texture: "./assets/demo/badge/astrolabe-front.webp",
         main_texture_back: null

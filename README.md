@@ -203,7 +203,7 @@ Embed an interactive 3D collectible into any web page in just a few lines:
         id: 1,
         type: "ugc-badge",
         name: "My Custom Badge",
-        // You can replace both paths below with your own image path.
+        // Demo art, for trying this repository only. Use your own images on your site.
         base_img_ui: "./assets/demo/badge/astrolabe-front.webp",
         main_texture: "./assets/demo/badge/astrolabe-front.webp",
         main_texture_back: null
