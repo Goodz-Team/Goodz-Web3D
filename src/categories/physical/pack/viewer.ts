@@ -3,6 +3,7 @@ import { createCardBagViewer } from "../../../runtime/cardBagViewer";
 import type { ImageSourceLimit } from "../../../platform/imageLimits";
 import type { ViewerRuntime } from "../../../runtime/viewerTypes";
 import { writeDebugLog } from "../../../debug/log";
+import { assetUrl, resolveViewerAssetUrls } from "../../assetUrl";
 import type { CategoryViewerOptions } from "../../types";
 import { DEFAULT_PHYSICAL_PACK_ITEM, type PhysicalPackItem, type PhysicalPackSharedAssets } from "./catalog";
 import {
@@ -46,7 +47,8 @@ export async function createPhysicalPackViewer(
   options: CategoryViewerOptions = {}
 ): Promise<ViewerRuntime> {
   const rawFrontUrl = item.frontTextureUrl || DEFAULT_PHYSICAL_PACK_ITEM.frontTextureUrl;
-  const rawBackUrl = item.backTextureUrl || DEFAULT_PHYSICAL_PACK_ITEM.backTextureUrl;
+  const defaultBackUrl = resolveViewerAssetUrls(DEFAULT_PHYSICAL_PACK_ITEM.backTextureUrl, options.assetUrl ?? assetUrl);
+  const rawBackUrl = item.backTextureUrl || defaultBackUrl;
   const rawStickerUrl = item.stickerTextureUrl || DEFAULT_PHYSICAL_PACK_ITEM.stickerTextureUrl;
 
   const [frontValid, backValid, stickerValid] = await Promise.all([
@@ -63,7 +65,7 @@ export async function createPhysicalPackViewer(
   );
   const backTextureUrl = resolvePhysicalPackTexture(
     backValid ? rawBackUrl : undefined,
-    DEFAULT_PHYSICAL_PACK_ITEM.backTextureUrl,
+    defaultBackUrl,
     "back",
     "physical.pack."
   );
