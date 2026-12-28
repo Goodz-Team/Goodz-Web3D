@@ -91,6 +91,23 @@
 }
 
 @media (max-width: 560px) {
+  :lang(ja) .home-screen {
+    height: 100%;
+    overflow: auto;
+    align-content: start;
+    padding-top: 74px;
+  }
+
+  :lang(ja) .home-screen h1 {
+    font-size: 36px;
+    line-height: 1.2;
+  }
+
+  :lang(ja) .category-button {
+    min-height: 52px;
+    font-size: 18px;
+  }
+
   .home-screen h1 {
     font-size: 48px;
   }

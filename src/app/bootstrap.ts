@@ -79,7 +79,7 @@ export function bootstrapApp() {
         : null;
     if (langToggle) {
       event.preventDefault();
-      toggleAppLocale();
+      toggleAppLocale(langToggle.dataset.locale);
       renderRoute();
       return;
     }

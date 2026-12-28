@@ -84,7 +84,8 @@ export function renderViewerShell(
   const locale = getAppLocale();
   const copy = getAppCopy(locale);
   const itemName = getItemDisplayName(item, locale);
-  const statusText = status === "error" ? (statusMessage ?? copy.loadError) : "";
+  const errorMessage = locale === "ja" && statusMessage ? "画像のサイズが上限を超えています" : statusMessage;
+  const statusText = status === "error" ? (errorMessage ?? copy.loadError) : "";
   const loadingOverlay = status === "loading" ? renderViewerLoading() : "";
 
   return `
