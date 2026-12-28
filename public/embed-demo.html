@@ -612,7 +612,25 @@
       const originalBrand = document.getElementById("brand-link").textContent;
       const langAlt = document.getElementById("lang-alt");
       let viewer = null;
-      let activeCard = null;
+      let status = { kind: "loading", name: "" };
+
+      function showStatus(next = status) {
+        status = next;
+        const t = UI_COPY[locale];
+        switch (status.kind) {
+          case "loading":
+            statusText.textContent = t.loading(status.name);
+            break;
+          case "ready":
+            statusText.textContent = t.ready(status.card.type, status.card.name);
+            break;
+          case "error":
+            statusText.textContent = status.invalidJson
+              ? t.invalidJson(status.message)
+              : locale === "ja" ? "読み込めませんでした" : `Error: ${status.message}`;
+            break;
+        }
+      }
 
       function applyLocaleUi() {
         const t = UI_COPY[locale];
@@ -637,7 +655,7 @@
           const entry = PRESETS[option.value];
           option.textContent = locale === "ja" ? entry.ja : entry.label;
         }
-        statusText.textContent = activeCard ? t.ready(activeCard.type, activeCard.name) : t.loading("");
+        showStatus();
         rotationText.textContent = "";
         const sparkle = container.querySelector(".goodz-viewer-sparkle");
         const loading = container.querySelector(".goodz-viewer-label");
@@ -681,19 +699,21 @@
       }
 
       async function mountOrUpdate(forceRemount = false) {
-        const t = UI_COPY[locale];
         let cardDetail;
         try {
           cardDetail = parseEditorDetail();
         } catch (error) {
-          statusText.textContent = t.invalidJson(error.message);
+          showStatus({ kind: "error", invalidJson: true, message: error.message });
           return;
         }
 
-        statusText.textContent = t.loading(cardDetail.card.name || cardDetail.card.type);
+        showStatus({ kind: "loading", name: cardDetail.card.name || cardDetail.card.type });
         try {
           if (!viewer || forceRemount) {
             viewer?.dispose();
+            viewer = null;
+            window.goodzEmbedViewer = null;
+            rotationText.textContent = "";
             viewer = await mountGoodzViewer({
               container,
               cardDetail,
@@ -705,11 +725,10 @@
           } else {
             await viewer.update({ cardDetail });
           }
-          activeCard = cardDetail.card;
-          statusText.textContent = UI_COPY[locale].ready(activeCard.type, activeCard.name);
+          showStatus({ kind: "ready", card: cardDetail.card });
         } catch (error) {
           console.error("[embed-demo]", error);
-          statusText.textContent = locale === "ja" ? "読み込めませんでした" : `Error: ${error.message ?? error}`;
+          showStatus({ kind: "error", message: error.message ?? error });
         }
       }
 

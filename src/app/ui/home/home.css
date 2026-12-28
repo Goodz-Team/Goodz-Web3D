@@ -69,6 +69,12 @@
   cursor: pointer;
 }
 
+:lang(ja) .home-screen {
+  height: 100%;
+  overflow: auto;
+  align-content: safe center;
+}
+
 :lang(ja) .category-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
 }
@@ -109,8 +115,6 @@
   }
 
   :lang(ja) .home-screen {
-    height: 100%;
-    overflow: auto;
     align-content: start;
     padding-top: 74px;
   }

@@ -144,7 +144,7 @@ function normalizeLocale(value: string | null | undefined): AppLocale | null {
   return null;
 }
 
-function detectInitialLocale(): AppLocale {
+export function detectAppLocale(): AppLocale {
   if (typeof window !== "undefined") {
     const queryLocale = normalizeLocale(new URLSearchParams(window.location.search).get("lang"));
     if (queryLocale) return queryLocale;
@@ -160,7 +160,7 @@ function detectInitialLocale(): AppLocale {
   return "en";
 }
 
-let currentLocale: AppLocale = detectInitialLocale();
+let currentLocale: AppLocale = detectAppLocale();
 
 export function getAppLocale(): AppLocale {
   return currentLocale;
