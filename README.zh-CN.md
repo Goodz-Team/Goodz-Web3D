@@ -8,7 +8,7 @@
 
 [English](./README.md) | **简体中文** | [日本語](./README.ja.md)
 
-[![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
+[![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.ai-5B8CFF.svg)](https://goodz.ai/)
 [![Website (CN)](https://img.shields.io/badge/Website_(CN)-goodz.work-FF6B81.svg)](https://goodz.work/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![Babylon.js](https://img.shields.io/badge/Babylon.js-9.x-BB464B.svg)](https://www.babylonjs.com/)
@@ -16,7 +16,7 @@
 [![Vite](https://img.shields.io/badge/Vite-8.x-646CFF.svg)](https://vite.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.12-339933.svg)](https://nodejs.org/)
 
-🌐 **官网**：国际站 [https://goodz.com/](https://goodz.com/) ｜ 国内站 [https://goodz.work/](https://goodz.work/)
+🌐 **官网**：国际站 [https://goodz.ai/](https://goodz.ai/) ｜ 国内站 [https://goodz.work/](https://goodz.work/)
 
 </div>
 
