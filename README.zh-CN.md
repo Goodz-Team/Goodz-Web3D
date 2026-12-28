@@ -274,3 +274,4 @@ Goodz-Web3D/
 
 - **源代码**：本仓库中的全部源代码、GLSL 着色器、脚本与文档基于 [Apache License 2.0](./LICENSE) 协议开源。
 - **演示素材与商标（仅限展示）**：`public/assets/demo/` 下的示范贴图与 3D 模型、`docs/media/` 下的预览素材，以及 Goodz 品牌名称与商标**仅限本仓库演示使用，保留所有权利（All Rights Reserved）**，不包含在 Apache-2.0 授权范围内，请勿用于商业用途或二次分发；对外发布或二次开发时请替换为自有素材。详情见 [`NOTICE`](./NOTICE)。
+- **独立项目**：GoodZ Web3D 与 Web3D Consortium 没有隶属关系，也未获其认可或背书。
