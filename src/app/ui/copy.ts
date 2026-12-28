@@ -64,7 +64,7 @@ const COPY_BY_LOCALE = {
     debugLabel: "デバッグ",
     layerLabel: "効果のレイヤー",
     effectTogglesLabel: "効果の切り替え",
-    switchLocaleLabel: "英語",
+    switchLocaleLabel: "EN",
     switchLocaleAria: "英語に切り替える"
   }
 } as const;
@@ -109,7 +109,7 @@ const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
   acrylic_stand: "アクリルスタンド",
   acrylic_block: "アクリルブロック",
   card: "コレクションカード",
-  physical: "アルミ袋",
+  physical: "ブラインドパック",
   "ugc-badge": "オリジナル缶バッジ",
   "ugc-card": "オリジナルカード"
 };
@@ -126,10 +126,10 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "cube-001": "黄昏の天文台・横型",
   "cube-002": "桜のテラリウム・縦型",
   "demo-pukd-pack": "ゴロゴロ王国のブラインドパック",
-  "demo-ugc-badge-astrolabe": "星図・フィルム01",
+  "demo-ugc-badge-astrolabe": "アストロラーベ・フィルム01",
   "demo-ugc-badge-terrarium": "桜のテラリウム・フィルム04",
   "demo-ugc-badge-observatory": "黄昏の天文台・フィルム08",
-  "demo-astrolabe-lit": "星図の屈折・Card_Lit",
+  "demo-astrolabe-lit": "アストロラーベ・Card_Lit",
   "demo-terrarium-holo": "桜のテラリウム・ホログラム",
   "demo-standee-lumia": "ルミア・星空の少女",
   "demo-standee-hiyu": "ヒユ・桜の狐の少女"
@@ -219,7 +219,7 @@ export function renderLanguageToggle(locale: AppLocale = currentLocale): string 
       </button>
       <button class="nav-button lang-button" type="button" data-action="toggle-locale"
         data-locale="${locale === "ja" ? "zh" : "ja"}">
-        <span>${locale === "ja" ? "中国語" : "日本語"}</span>
+        <span>${locale === "ja" ? "中文" : "日本語"}</span>
       </button>
     </div>
   `;

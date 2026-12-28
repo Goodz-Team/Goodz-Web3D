@@ -281,7 +281,7 @@
 
       const PRESETS = {
         "ugc-badge-laser": {
-          ja: "缶バッジ・星図のホログラム",
+          ja: "缶バッジ・アストロラーベのホログラム",
           label: "UGC Badge — Astrolabe Laser Film",
           detail: () =>
             makeCardDetail({
@@ -325,7 +325,7 @@
             })
         },
         "ugc-card-lit": {
-          ja: "オリジナルカード・星図 Card_Lit",
+          ja: "オリジナルカード・アストロラーベ Card_Lit",
           label: "UGC Card — Astrolabe Card_Lit",
           detail: () =>
             makeCardDetail({
@@ -490,7 +490,7 @@
             })
         },
         "physical-pack": {
-          ja: "アルミ袋・ゴロゴロ王国 (PUKD1)",
+          ja: "ブラインドパック・ゴロゴロ王国 (PUKD1)",
           label: "Foil Pack — Purr Kingdom (PUKD1)",
           detail: () =>
             makeCardDetail({
@@ -549,17 +549,17 @@
         },
         ja: {
           title: "GoodZ Web3D ・ 埋め込み用 SDK のデモ",
-          preset: "サンプル",
+          preset: "プリセット",
           apply: "JSON を適用",
-          front: "正面",
+          front: "表面",
           back: "裏面",
           spin: "180° 回転",
           transparent: "背景を透過",
           shot: "画像を保存",
           alpha: "アルファマスク",
-          editor: "<code>cardDetail</code> の JSON を編集して「JSON を適用」を押してください。サーバーは不要です。",
+          editor: "<code>cardDetail</code> の JSON を編集して「JSON を適用」を押してください。バックエンドは不要です。",
           download: "PNG をダウンロード",
-          switchLabel: "英語",
+          switchLabel: "EN",
           loading: () => "読み込み中…",
           ready: () => "表示中",
           invalidJson: () => "JSON の形式を確認してください"
@@ -630,7 +630,7 @@
         document.getElementById("editor-label").innerHTML = t.editor;
         captureDownload.textContent = t.download;
         langBtn.textContent = t.switchLabel;
-        langAlt.textContent = locale === "ja" ? "中国語" : "日本語";
+        langAlt.textContent = locale === "ja" ? "中文" : "日本語";
         document.getElementById("brand-link").textContent = locale === "ja" ? "GoodZ Web3D" : originalBrand;
         captureImg.alt = locale === "ja" ? "書き出した画像" : "Captured output";
         for (const option of presetSelect.options) {

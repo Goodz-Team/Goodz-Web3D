@@ -69,6 +69,14 @@
   cursor: pointer;
 }
 
+:lang(ja) .category-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+}
+
+:lang(ja) .category-button {
+  font-size: 20px;
+}
+
 .category-button span {
   line-height: 1;
 }
