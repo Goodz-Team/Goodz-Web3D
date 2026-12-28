@@ -6,7 +6,7 @@
 
 **▶ [Try it in your browser: web3d.goodz.ai](https://web3d.goodz.ai)**
 
-**English** | [简体中文](./README.zh-CN.md)
+**English** | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
 [![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
 [![Website (CN)](https://img.shields.io/badge/Website_(CN)-goodz.work-FF6B81.svg)](https://goodz.work/)
@@ -25,6 +25,8 @@
 ## Live 3D Showcase
 
 All previews below are captured directly from the built-in demos in this repository (rendered live in WebGL via Babylon.js + custom GLSL shaders):
+
+[Compare all 11 badge films](./docs/badge-films.md)
 
 <table>
   <tr>
