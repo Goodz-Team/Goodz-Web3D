@@ -6,7 +6,7 @@
 
 **▶ [在浏览器里转转看：web3d.goodz.ai](https://web3d.goodz.ai/zh/)**
 
-[English](./README.md) | **简体中文**
+[English](./README.md) | **简体中文** | [日本語](./README.ja.md)
 
 [![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
 [![Website (CN)](https://img.shields.io/badge/Website_(CN)-goodz.work-FF6B81.svg)](https://goodz.work/)
@@ -25,6 +25,8 @@
 ## 3D 渲染效果预览
 
 以下预览均直接录制自本仓库内置示例（基于 Babylon.js + 自研 GLSL 着色器在浏览器中实时 WebGL 渲染）：
+
+[对比 11 种吧唧膜的实际效果](./docs/badge-films.md)
 
 <table>
   <tr>
