@@ -43,7 +43,7 @@ Only `materials.Front[0]` changes between renders. The original flower was drawn
       <code>Mat_BadgeLaserFilm_004</code><br />
       Alternating squares form a checkerboard.<br />
       明暗方格交替，像棋盘一样。<br />
-      明暗の四角が市松模様を描きます。
+      明るい四角と暗い四角が市松模様に並びます。
     </td>
     <td width="33%" valign="top">
       <img src="./media/Mat_BadgeLaserFilm_005.webp" width="280" alt="A smooth rainbow washes over the left petals." /><br />
@@ -57,7 +57,7 @@ Only `materials.Front[0]` changes between renders. The original flower was drawn
       <code>Mat_BadgeLaserFilm_006</code><br />
       Fine horizontal lines break the reflection into strips.<br />
       细横线把反光分成一条条亮纹。<br />
-      細い横線が反射を縞状に分けます。
+      細い横線に沿って、反射が縞模様に見えます。
     </td>
   </tr>
 </table>
@@ -102,7 +102,7 @@ Only `materials.Front[0]` changes between renders. The original flower was drawn
       <code>Mat_BadgeLaserFilm_011</code><br />
       Large heart outlines frame patches of color.<br />
       大爱心的轮廓圈出一片片色彩。<br />
-      大きなハートの輪郭が色の面を囲みます。
+      大きなハートの輪郭の内側に色が広がります。
     </td>
   </tr>
 </table>
