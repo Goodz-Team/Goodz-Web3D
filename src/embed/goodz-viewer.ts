@@ -373,6 +373,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
     slot.canvas.style.visibility = "visible";
     slot.canvas.style.opacity = "1";
     slot.canvas.style.pointerEvents = "auto";
+    slot.canvas.inert = false;
     slot.canvas.removeAttribute("aria-hidden");
     slot.canvas.setAttribute("aria-busy", "false");
     // 构建期间 displayRegion 可能变过，激活时以当前值为准
@@ -389,6 +390,10 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
       previous.viewer?.setActive?.(false);
       previous.canvas.style.opacity = "0";
       previous.canvas.style.pointerEvents = "none";
+      if (document.activeElement === previous.canvas) {
+        slot.canvas.focus({ preventScroll: true });
+      }
+      previous.canvas.inert = true;
       previous.canvas.setAttribute("aria-hidden", "true");
       // 等交叉淡入结束后再销毁旧 viewer，淡出期间保留已渲染画面但暂停 GPU 工作
       releaseTimers.set(previous, window.setTimeout(() => {
