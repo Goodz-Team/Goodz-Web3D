@@ -112,7 +112,7 @@ export function buildItemFromCardDetail(
         ...(card.thumbnail_region && { thumbnailRegion: card.thumbnail_region }),
         modelUrl: card.base_3d_web || block.modelUrl,
         frontTextureUrl: card.main_texture,
-        backTextureUrl: card.main_texture_back ?? card.main_texture
+        backTextureUrl: card.main_texture_back?.trim() || card.main_texture
       };
     }
 
