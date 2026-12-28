@@ -75,6 +75,13 @@
         background: #282c45;
       }
 
+      select:disabled,
+      button:disabled,
+      label:has(input:disabled) {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
       .main {
         flex: 1;
         display: grid;
@@ -598,6 +605,7 @@
 
       let locale = detectLocale();
       const presetSelect = document.getElementById("preset-select");
+      const applyBtn = document.getElementById("apply-btn");
       const jsonEditor = document.getElementById("card-json");
       const container = document.getElementById("viewer");
       const statusText = document.getElementById("status-text");
@@ -638,7 +646,7 @@
         document.title = t.title;
         document.getElementById("brand-link").href = `./?lang=${locale}`;
         document.getElementById("preset-label").textContent = t.preset;
-        document.getElementById("apply-btn").textContent = t.apply;
+        applyBtn.textContent = t.apply;
         document.getElementById("front-btn").textContent = t.front;
         document.getElementById("back-btn").textContent = t.back;
         document.getElementById("spin-btn").textContent = t.spin;
@@ -698,6 +706,12 @@
         return parsed;
       }
 
+      function setMounting(mounting) {
+        presetSelect.disabled = mounting;
+        applyBtn.disabled = mounting;
+        transparentToggle.disabled = mounting;
+      }
+
       async function mountOrUpdate(forceRemount = false) {
         let cardDetail;
         try {
@@ -708,8 +722,10 @@
         }
 
         showStatus({ kind: "loading", name: cardDetail.card.name || cardDetail.card.type });
+        const mounting = !viewer || forceRemount;
         try {
-          if (!viewer || forceRemount) {
+          if (mounting) {
+            setMounting(true);
             viewer?.dispose();
             viewer = null;
             window.goodzEmbedViewer = null;
@@ -729,6 +745,8 @@
         } catch (error) {
           console.error("[embed-demo]", error);
           showStatus({ kind: "error", message: error.message ?? error });
+        } finally {
+          if (mounting) setMounting(false);
         }
       }
 
@@ -743,7 +761,7 @@
         void mountOrUpdate(false);
       });
 
-      document.getElementById("apply-btn").addEventListener("click", () => void mountOrUpdate(false));
+      applyBtn.addEventListener("click", () => void mountOrUpdate(false));
       transparentToggle.addEventListener("change", () => void mountOrUpdate(true));
       document.getElementById("front-btn").addEventListener("click", () => viewer?.setRotation(0, 0));
       document.getElementById("back-btn").addEventListener("click", () => viewer?.setRotation(180, 0));

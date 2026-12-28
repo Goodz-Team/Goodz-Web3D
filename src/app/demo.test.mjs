@@ -34,8 +34,12 @@ async function inBrowser(t, path, exercise) {
           res.setHeader("Content-Type", "text/javascript");
           res.end(`export async function mountGoodzViewer({ cardDetail, container }) {
             if (cardDetail.card.type === "bad") throw new Error("Unknown goodz category: bad");
-            container.append(document.createElement("canvas"));
-            return { dispose() { container.replaceChildren(); }, getRotation() {} };
+            const root = document.createElement("div");
+            root.className = "goodz-viewer-root";
+            container.append(root);
+            if (window.mountGate) await window.mountGate;
+            root.dataset.state = "ready";
+            return { dispose() { root.remove(); }, getRotation() {} };
           }`);
         });
       }
@@ -116,4 +120,28 @@ test("a failed remount stays failed across language switches until a valid retry
   assert.deepEqual(states.slice(0, 3), [error, ["読み込めませんでした", 0], error]);
   assert.match(states[3][0], /^Ready/);
   assert.equal(states[3][1], 1);
+});
+
+test("Apply during a pending remount leaves only one viewer to dispose", options, async t => {
+  const states = await inBrowser(t, "/embed-demo.html?lang=en", async win => {
+    const get = id => win.document.getElementById(id);
+    const controls = [get("preset-select"), get("apply-btn"), get("transparent-toggle")];
+    const disabled = () => controls.map(control => control.disabled);
+    const count = () => get("viewer").querySelectorAll(".goodz-viewer-root").length;
+    while (!win.goodzEmbedViewer) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    let release;
+    win.mountGate = new Promise(resolve => { release = resolve; });
+    get("transparent-toggle").click();
+    get("apply-btn").click();
+    const pending = disabled();
+    release();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const ready = get("viewer").querySelectorAll('.goodz-viewer-root[data-state="ready"]').length;
+    const mounted = count();
+    win.goodzEmbedViewer.dispose();
+    return [ready, mounted, count(), pending, disabled()];
+  });
+  assert.deepEqual(states, [1, 1, 0, [true, true, true], [false, false, false]]);
 });
