@@ -22,6 +22,9 @@ type ViewerControllerOptions = {
 };
 
 export function createViewerController({ app, canvas }: ViewerControllerOptions) {
+  const fps = new URLSearchParams(window.location.search).get("fps") === "1"
+    ? document.createElement("span")
+    : null;
   let activeViewer: ViewerRuntime | null = null;
   let activeViewerRouteKey: string | null = null;
   let viewerRequestId = 0;
@@ -40,6 +43,7 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
     statusMessage?: string
   ) {
     app.innerHTML = renderViewerShell(category, item, status, statusMessage);
+    if (status === "ready" && fps) app.append(fps);
     if (status === "ready" && activeViewer?.layerDebug) {
       const { controls, preview } = createViewerLayerDebug(activeViewer.layerDebug);
       app.append(preview);
@@ -117,6 +121,13 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
           return;
         }
 
+        if (fps) {
+          fps.className = "viewer-fps";
+          fps.textContent = "";
+          runtime.observeFps?.((value) => {
+            fps.textContent = `${Math.round(value)} FPS`;
+          });
+        }
         activeViewer = runtime;
         activeViewerRouteKey = routeKey;
         revealViewerCanvas(canvas);

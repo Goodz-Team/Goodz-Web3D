@@ -36,6 +36,7 @@ export type ViewerRuntime = {
   resize(): void;
   dispose(): void;
   layerDebug?: ViewerLayerDebug;
+  observeFps?(update: (fps: number) => void): void;
   setSparkleEnabled?(enabled: boolean): void;
   setActive?(active: boolean): void;
   /**

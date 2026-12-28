@@ -11,6 +11,18 @@
   gap: 12px;
 }
 
+.viewer-fps {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(14px, env(safe-area-inset-left));
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(8, 8, 8, 0.8);
+  color: #7fd7ce;
+  font: 700 14px monospace;
+  pointer-events: none;
+}
+
 .viewer-actions {
   display: inline-flex;
   align-items: center;
