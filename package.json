@@ -2,10 +2,10 @@
   "name": "goodz-web3d",
   "version": "0.1.0",
   "description": "WebGL 3D rendering engine for digital goods & collectible cards (trading cards, badges, acrylics, instant film) powered by Babylon.js & TypeScript.",
-  "homepage": "https://github.com/yufeimr-maker/Goodz-Web3D",
+  "homepage": "https://github.com/Goodz-Team/Goodz-Web3D",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yufeimr-maker/Goodz-Web3D.git"
+    "url": "git+https://github.com/Goodz-Team/Goodz-Web3D.git"
   },
   "license": "Apache-2.0",
   "keywords": [
