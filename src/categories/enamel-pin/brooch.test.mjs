@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import test from "node:test";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { ReadExrDataAsync } from "@babylonjs/core/Materials/Textures/Loaders/exrTextureLoader";
+import { Scene } from "@babylonjs/core/scene";
+import {
+  BROOCH_MESH_NAME,
+  buildBroochMeshesFromBuffer,
+  parseBroochMeshBinary
+} from "./broochGeometry.ts";
+import {
+  ENAMEL_BROOCH_SAMPLERS,
+  getEnamelBroochFragmentShaderSource
+} from "./broochShaders.ts";
+import { buildItemFromCardDetail } from "../../embed/cardDetailItem.ts";
+
+function assertBabylonMeshWinding(mesh) {
+  const pos = mesh.getVerticesData("position");
+  const nor = mesh.getVerticesData("normal");
+  const idx = mesh.getIndices();
+  assert.ok(pos && nor && idx && idx.length >= 3, `${mesh.name} must have geometry buffers`);
+
+  let checked = 0;
+  let inverted = 0;
+  for (let i = 0; i < idx.length; i += 3) {
+    const ia = idx[i] * 3;
+    const ib = idx[i + 1] * 3;
+    const ic = idx[i + 2] * 3;
+    const abx = pos[ib] - pos[ia];
+    const aby = pos[ib + 1] - pos[ia + 1];
+    const abz = pos[ib + 2] - pos[ia + 2];
+    const acx = pos[ic] - pos[ia];
+    const acy = pos[ic + 1] - pos[ia + 1];
+    const acz = pos[ic + 2] - pos[ia + 2];
+    const cx = aby * acz - abz * acy;
+    const cy = abz * acx - abx * acz;
+    const cz = abx * acy - aby * acx;
+    const area2 = Math.hypot(cx, cy, cz);
+    if (area2 < 1e-11) continue;
+
+    const nx = nor[ia] + nor[ib] + nor[ic];
+    const ny = nor[ia + 1] + nor[ib + 1] + nor[ic + 1];
+    const nz = nor[ia + 2] + nor[ib + 2] + nor[ic + 2];
+    checked += 1;
+    // Babylon left-handed front-facing triangles satisfy dot(crossRH(B-A, C-A), outwardNormal) < 0
+    if (cx * nx + cy * ny + cz * nz >= 0) {
+      inverted += 1;
+    }
+  }
+  assert.ok(checked > 1000, `${mesh.name} should have non-degenerate triangles`);
+  assert.equal(inverted, 0, `${mesh.name} has ${inverted}/${checked} inverted triangles`);
+}
+
+test("lite ENBP brooch binary builds a single <20k-tri front-facing mesh with closed bar-pin clasp", () => {
+  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/nmcn-brooch.bin"));
+  const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+  const parsed = parseBroochMeshBinary(arrayBuffer);
+  assert.equal(parsed.parts.length, 1);
+  assert.equal(parsed.posScale, 12500);
+
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const meshes = buildBroochMeshesFromBuffer(scene, arrayBuffer);
+    assert.equal(meshes.length, 1);
+    const [body] = meshes;
+    assert.equal(body.name, BROOCH_MESH_NAME);
+
+    const triCount = (body.getIndices()?.length ?? 0) / 3;
+    assert.ok(triCount >= 10000 && triCount <= 20000, `Expected 10k-20k triangles, got ${triCount}`);
+    assertBabylonMeshWinding(body);
+
+    // Verify 100% watertight consistent manifold winding across welded 3D positions
+    // (catches any inside-out faces even if vertex normals were computed from flipped faces).
+    {
+      const pos = body.getVerticesData("position");
+      const idx = body.getIndices();
+      const vMap = new Map();
+      const weld = new Int32Array(pos.length / 3);
+      for (let i = 0; i < weld.length; i += 1) {
+        const k = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`;
+        let id = vMap.get(k);
+        if (id === undefined) {
+          id = vMap.size;
+          vMap.set(k, id);
+        }
+        weld[i] = id;
+      }
+      const edgeDirs = new Map();
+      for (let i = 0; i < idx.length; i += 3) {
+        const a = weld[idx[i]];
+        const b = weld[idx[i + 1]];
+        const c = weld[idx[i + 2]];
+        if (a === b || b === c || c === a) continue;
+        for (const [u, w] of [[a, b], [b, c], [c, a]]) {
+          const lo = u < w ? u : w;
+          const hi = u < w ? w : u;
+          const ek = lo * 131072 + hi;
+          let list = edgeDirs.get(ek);
+          if (!list) {
+            list = [];
+            edgeDirs.set(ek, list);
+          }
+          list.push(u < w);
+        }
+      }
+      let openEdges = 0;
+      let inconsistentEdges = 0;
+      for (const dirs of edgeDirs.values()) {
+        if (dirs.length === 1) openEdges += 1;
+        else if (dirs.length === 2 && dirs[0] === dirs[1]) inconsistentEdges += 1;
+      }
+      assert.equal(openEdges, 0, `Expected watertight manifold mesh, found ${openEdges} open edges`);
+      assert.equal(inconsistentEdges, 0, `Found ${inconsistentEdges} consistently-flipped manifold seams`);
+    }
+
+    // Static hull & closed bar-pin clasp encode materials 0,1,2,3,6,7,8 (4 & 5 come from reliefTex)
+    const matIds = new Set();
+    const uv2 = body.getVerticesData("uv2");
+    const nor = body.getVerticesData("normal");
+    assert.ok(uv2 && nor, "brooch mesh must store material IDs in uv2 and normals");
+    let backplatePosZ = 0;
+    let goldFieldNegZ = 0;
+    let blueEnamelNegZ = 0;
+    for (let i = 0; i < uv2.length; i += 2) {
+      const mid = Math.round(uv2[i]);
+      const nz = nor[(i / 2) * 3 + 2];
+      matIds.add(mid);
+      if (mid === 1 && nz > 0.9) backplatePosZ += 1;
+      if (mid === 3 && nz < -0.9) goldFieldNegZ += 1;
+      if (mid === 2 && nz < -0.9) blueEnamelNegZ += 1;
+    }
+    for (const expectedMat of [0, 1, 2, 3, 6, 7, 8]) {
+      assert.ok(matIds.has(expectedMat), `Expected material kind ${expectedMat} in lite brooch mesh`);
+    }
+    assert.ok(backplatePosZ > 50, "granulated backplate (mat 1) must face +Z (back)");
+    assert.ok(goldFieldNegZ > 50, "central satin gold field (mat 3) must face -Z (front)");
+    assert.ok(blueEnamelNegZ > 100, "blue vitreous enamel (mat 2) must face -Z (front)");
+
+    scene.dispose();
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("brooch studio EXR reflection probe decodes as a valid 6-face linear HDR cubemap atlas", async () => {
+  const raw = readFileSync(resolve("public/assets/enamel-pin/shared/textures/ReflectionProbe_BroochStudio.exr"));
+  const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+  const exr = await ReadExrDataAsync(arrayBuffer);
+
+  assert.equal(exr.height, 256);
+  assert.equal(exr.width, 256 * 6);
+  assert.ok(exr.data && exr.data.length === exr.width * exr.height * 4);
+
+  let maxRgb = 0;
+  let minRgb = Infinity;
+  for (let i = 0; i < exr.data.length; i += 4) {
+    for (let c = 0; c < 3; c += 1) {
+      const v = exr.data[i + c];
+      assert.ok(Number.isFinite(v) && v >= 0, `EXR pixel ${i + c} must be finite non-negative`);
+      if (v > maxRgb) maxRgb = v;
+      if (v < minRgb) minRgb = v;
+    }
+  }
+  assert.ok(maxRgb > 4.0, `Expected HDR studio softbox peaks > 4.0, got ${maxRgb}`);
+  assert.ok(minRgb < 0.3, `Expected dark negative-fill studio wall < 0.3, got ${minRgb}`);
+});
+
+test("brooch studio shader uses standard HDR samplerCube reflection probe with relief POM, granulation, and linear output", () => {
+  assert.equal(ENAMEL_BROOCH_SAMPLERS.length, 4);
+  const src = getEnamelBroochFragmentShaderSource();
+
+  assert.match(src, /uniform samplerCube reflectionTex;/);
+  assert.match(src, /sampleReflectionProbe/);
+  assert.match(src, /textureCubeLodEXT/);
+  assert.doesNotMatch(src, /studioFrontTex|studioBackTex|backFactor/);
+  assert.match(src, /sandNormalTex/);
+  assert.match(src, /sandSparkleTex/);
+  assert.match(src, /reliefTex/);
+  assert.match(src, /traceFrontReliefParallax/);
+  assert.match(src, /sampleReliefGradient/);
+  assert.match(src, /tonemapPbrNeutral/);
+  assert.match(src, /mix\(linearToSrgb\(mapped\),\s*mapped,\s*outputLinear\)/);
+});
+
+test("Embed SDK maps brooch_mesh_url and brooch_relief_texture on enamel_pin cardDetail", () => {
+  const item = buildItemFromCardDetail("enamel_pin", {
+    card: {
+      id: 108,
+      type: "enamel_pin",
+      name: "NMCN Brooch",
+      base_img_ui: "./nmcn-brooch-thumb.png",
+      main_texture: "./nmcn-brooch-thumb.png",
+      brooch_mesh_url: "./nmcn-brooch.bin",
+      brooch_relief_texture: "./nmcn-brooch-relief.png"
+    },
+    materials: null
+  });
+  assert.equal(item.broochMeshUrl, "./nmcn-brooch.bin");
+  assert.equal(item.broochReliefTextureUrl, "./nmcn-brooch-relief.png");
+});

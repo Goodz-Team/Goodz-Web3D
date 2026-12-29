@@ -53,6 +53,10 @@ export type CardDetail = {
   gloss_varnish_texture_back?: string | null;
   normal_map_texture_back?: string | null;
   base_3d_web?: string | null;
+  /** Optional packed ENBP static brooch mesh URL for stepped vitreous medallions with closed bar-pin clasps. */
+  brooch_mesh_url?: string | null;
+  /** Optional 3-channel front relief height map (R=lettering, G=gold rim, B=enamel inlay). */
+  brooch_relief_texture?: string | null;
 };
 
 export type FetchCardDetailOptions = {

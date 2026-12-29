@@ -51,6 +51,7 @@ const COPY_BY_LOCALE = {
 
 const CATEGORY_NAMES_EN: Record<GoodzCategory["id"], string> = {
   batchi: "Badges",
+  enamel_pin: "Enamel Pins",
   instant_film: "Instant Film",
   acrylic: "Acrylic Charms",
   acrylic_stand: "Acrylic Standees",
@@ -79,7 +80,8 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-astrolabe-lit": "Astrolabe Refraction · Card_Lit",
   "demo-terrarium-holo": "Sakura Terrarium · Holo Card",
   "demo-standee-lumia": "Lumia · Starlight Standee",
-  "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee"
+  "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee",
+  "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {

@@ -13,6 +13,7 @@
 ## 品类列表
 
 - `bathi/`：吧唧，复用 `CardBag.shader` 端口。
+- `enamel-pin/`：金属徽章，轻量级 3D 阶梯珐琅胸针网格 + 浮雕视差贴图 + 双侧柔光箱金属着色器。
 - `film/`：相纸，复用 `CardBag.shader` 端口与烫金/烫银参数。
 - `acrylic/`：亚克力吊坠，钥匙链复用 CardBag，玻璃与贴纸使用 Glass/Sticker shader。
 - `standee/`：亚克力立牌，复用 Glass/Sticker shader 并维护立牌场景和底座参数。

@@ -9,6 +9,7 @@ import type { CardDetail, CardDetailResult, CardMaterialCollection } from "./car
 /** 谷子类型直接使用服务器返回的 type 字段（小写），不再做内部映射。 */
 export type GoodzCategoryId =
   | "batchi"
+  | "enamel_pin"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
@@ -68,6 +69,14 @@ export function buildItemFromCardDetail(
         backAddTextureUrl: card.back_texture || undefined,
         materialCollection: materials ?? undefined
       } as GoodzItem;
+
+    case "enamel_pin": {
+      return {
+        ...base,
+        broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+        ...(card.brooch_relief_texture ? { broochReliefTextureUrl: card.brooch_relief_texture } : {})
+      } as GoodzItem;
+    }
 
     case "card":
       return {

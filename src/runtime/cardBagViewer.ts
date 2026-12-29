@@ -200,7 +200,9 @@ export type CardBagViewerSpec = {
   objectRootName: string;
   visualRootName: string;
   assetRootName: string;
-  modelUrl: string;
+  modelUrl?: string;
+  /** Optional procedural mesh builder when the category does not load an external GLB/OBJ model. */
+  createProceduralMeshes?: (scene: Scene) => Promise<AbstractMesh[]> | AbstractMesh[];
   renderDevicePixelRatio?: number;
   loadingTimeline?: LoadingTimelineContext;
   signal?: AbortSignal;
@@ -237,7 +239,7 @@ export type CardBagViewerSpec = {
   displayRegionFitRatio?: number;
   /** 3D 背景是否透明（透出页面底色）。默认 false，使用不透明清屏色 */
   transparentBackground?: boolean;
-  materials: CardBagViewerMaterialOptions;
+  materials?: CardBagViewerMaterialOptions | null;
   beforeTuneMeshes?: (context: { meshes: AbstractMesh[] }) => Promise<void> | void;
   /**
    * Filter which meshes participate in mobile framing / centering calculations.
@@ -303,6 +305,7 @@ export async function createCardBagViewer({
   visualRootName,
   assetRootName,
   modelUrl,
+  createProceduralMeshes,
   renderDevicePixelRatio,
   loadingTimeline,
   centerImportedAsset = true,
@@ -347,7 +350,9 @@ export async function createCardBagViewer({
 
   const imageValidationStartedAt = performance.now();
   const imageSources = [
-    ...collectImageSourceLimits(Object.values(materials.assets).filter(value => typeof value === "string")),
+    ...(materials
+      ? collectImageSourceLimits(Object.values(materials.assets).filter((value) => typeof value === "string"))
+      : []),
     ...(imageTextureLimits ?? [])
   ];
   writeLoadingTimelineMark("loading.runtime.imageLimits.start", loadingTimeline, {
@@ -389,7 +394,7 @@ export async function createCardBagViewer({
 
   let sceneForCleanup: Scene | null = null;
   let gestureForCleanup: ReturnType<typeof createTurntableGestureController> | null = null;
-  let importModelPromise: ReturnType<typeof importModelWithOptionalObjLoader> | null = null;
+  let importModelPromise: Promise<{ meshes: AbstractMesh[] }> | null = null;
 
   try {
   assertViewerCanvasConnected(canvas, signal);
@@ -473,26 +478,47 @@ export async function createCardBagViewer({
 
   const importModelStartedAt = performance.now();
   writeLoadingTimelineMark("loading.runtime.modelImport.start", loadingTimeline, {
-    modelUrl
+    modelUrl: modelUrl ?? "procedural"
   });
-  const modelExtension = modelUrl.match(/\.(glb|gltf|obj|stl)$/i)?.[0]?.toLowerCase() ?? ".glb";
-  importModelPromise = importModelWithOptionalObjLoader(modelUrl, scene, modelExtension).then((result) => {
-    writeDebugLog("info", debugEvent(debugPrefix, "unity.importMesh.done"), {
-      meshCount: result.meshes.length,
-      materialCount: result.meshes.filter((mesh) => mesh.material).length
+  if (modelUrl) {
+    const modelExtension = modelUrl.match(/\.(glb|gltf|obj|stl)$/i)?.[0]?.toLowerCase() ?? ".glb";
+    importModelPromise = importModelWithOptionalObjLoader(modelUrl, scene, modelExtension).then((result) => {
+      writeDebugLog("info", debugEvent(debugPrefix, "unity.importMesh.done"), {
+        meshCount: result.meshes.length,
+        materialCount: result.meshes.filter((mesh) => mesh.material).length
+      });
+      writeLoadingTimelineMark("loading.runtime.modelImport.done", loadingTimeline, {
+        durationMs: loadingDurationSince(importModelStartedAt),
+        meshCount: result.meshes.length,
+        materialCount: result.meshes.filter((mesh) => mesh.material).length
+      });
+      return result;
+    }).catch((error) => {
+      writeLoadingTimelineMark("loading.runtime.modelImport.error", loadingTimeline, {
+        durationMs: loadingDurationSince(importModelStartedAt)
+      });
+      throw error;
     });
-    writeLoadingTimelineMark("loading.runtime.modelImport.done", loadingTimeline, {
-      durationMs: loadingDurationSince(importModelStartedAt),
-      meshCount: result.meshes.length,
-      materialCount: result.meshes.filter((mesh) => mesh.material).length
+  } else if (createProceduralMeshes) {
+    importModelPromise = Promise.resolve(createProceduralMeshes(scene)).then((meshes) => {
+      writeDebugLog("info", debugEvent(debugPrefix, "unity.proceduralMesh.done"), {
+        meshCount: meshes.length
+      });
+      writeLoadingTimelineMark("loading.runtime.modelImport.done", loadingTimeline, {
+        durationMs: loadingDurationSince(importModelStartedAt),
+        meshCount: meshes.length,
+        materialCount: 0
+      });
+      return { meshes };
+    }).catch((error) => {
+      writeLoadingTimelineMark("loading.runtime.modelImport.error", loadingTimeline, {
+        durationMs: loadingDurationSince(importModelStartedAt)
+      });
+      throw error;
     });
-    return result;
-  }).catch((error) => {
-    writeLoadingTimelineMark("loading.runtime.modelImport.error", loadingTimeline, {
-      durationMs: loadingDurationSince(importModelStartedAt)
-    });
-    throw error;
-  });
+  } else {
+    throw new Error("createCardBagViewer requires either modelUrl or createProceduralMeshes");
+  }
   void importModelPromise.catch(() => undefined);
 
   if (sceneConfig.renderSettings.ambientIntensity > 0) {
@@ -677,7 +703,7 @@ export async function createCardBagViewer({
     debugEventName: debugEvent(debugPrefix, "unity.mobileFraming.done")
   });
 
-  let viewerExtension: CardBagViewerExtension | void;
+  const viewerExtensionRef: { current: CardBagViewerExtension | void } = { current: undefined };
   writeLoadingTimelineMark("loading.runtime.reflectionProbe.await.start", loadingTimeline);
   const reflectionProbe = await reflectionProbePromise;
   assertViewerCanvasConnected(canvas, signal);
@@ -694,27 +720,29 @@ export async function createCardBagViewer({
   writeLoadingTimelineMark("loading.runtime.materialSystem.start", loadingTimeline, {
     reflectionProbeEnabled: reflectionProbe.enabled
   });
-  const cardBagMaterials = createUnityCardBagMaterialSystem(scene, {
-    ...materials,
-    reflectionProbeEnabled: reflectionProbe.enabled,
-    reflectionIntensity: reflectionProbe.specularScale,
-    environmentReflectionColor: sceneConfig.renderSettings.environmentReflectionColor,
-    environmentReflectionIntensity: sceneConfig.renderSettings.environmentReflectionIntensity ?? 0,
-    postProcessing: unityPostRuntime,
-    reflectionTexture: reflectionProbe.texture,
-    reflectionMipScale: reflectionProbe.specularMipScale,
-    reflectionMipBias: reflectionProbe.specularMipBias,
-    reflectionSeamSmoothness: reflectionProbe.specularSeamSmoothness,
-    reflectionCubeSize: reflectionProbe.specularCubeSize,
-    reflectionLodGenerationScale: reflectionProbe.specularLodGenerationScale,
-    reflectionDirectionTransform: reflectionProbe.directionTransform,
-    reflectionSrgbDecode: reflectionProbe.srgbDecode,
-    directionalKey: materialDirectionalKey,
-    directionalViolet: materialDirectionalViolet,
-    directionalFill: materialDirectionalFill,
-    directionalShadowSources: lightSpecs.material.shadowSources,
-    shadows: shadowSystem.binding
-  });
+  const cardBagMaterials = materials
+    ? createUnityCardBagMaterialSystem(scene, {
+        ...materials,
+        reflectionProbeEnabled: reflectionProbe.enabled,
+        reflectionIntensity: reflectionProbe.specularScale,
+        environmentReflectionColor: sceneConfig.renderSettings.environmentReflectionColor,
+        environmentReflectionIntensity: sceneConfig.renderSettings.environmentReflectionIntensity ?? 0,
+        postProcessing: unityPostRuntime,
+        reflectionTexture: reflectionProbe.texture,
+        reflectionMipScale: reflectionProbe.specularMipScale,
+        reflectionMipBias: reflectionProbe.specularMipBias,
+        reflectionSeamSmoothness: reflectionProbe.specularSeamSmoothness,
+        reflectionCubeSize: reflectionProbe.specularCubeSize,
+        reflectionLodGenerationScale: reflectionProbe.specularLodGenerationScale,
+        reflectionDirectionTransform: reflectionProbe.directionTransform,
+        reflectionSrgbDecode: reflectionProbe.srgbDecode,
+        directionalKey: materialDirectionalKey,
+        directionalViolet: materialDirectionalViolet,
+        directionalFill: materialDirectionalFill,
+        directionalShadowSources: lightSpecs.material.shadowSources,
+        shadows: shadowSystem.binding
+      })
+    : null;
   writeDebugLog("info", debugEvent(debugPrefix, "unity.materialSystem.done"), {
     sceneMaterials: scene.materials.length,
     sceneTextures: scene.textures.length
@@ -726,7 +754,9 @@ export async function createCardBagViewer({
   });
   const frontBaseTextureStartedAt = performance.now();
   writeLoadingTimelineMark("loading.runtime.frontBaseTexture.start", loadingTimeline);
-  const frontBaseTexturePromise = cardBagMaterials.createFrontBaseTexture();
+  const frontBaseTexturePromise = cardBagMaterials
+    ? cardBagMaterials.createFrontBaseTexture()
+    : Promise.resolve(null);
   void frontBaseTexturePromise.catch(() => undefined);
 
   async function loadCardBagModel() {
@@ -782,7 +812,7 @@ export async function createCardBagViewer({
       meshCount: result.meshes.length
     });
 
-    let frontBaseTexture: Awaited<ReturnType<typeof cardBagMaterials.createFrontBaseTexture>>;
+    let frontBaseTexture: Awaited<typeof frontBaseTexturePromise>;
     try {
       frontBaseTexture = await frontBaseTexturePromise;
       assertViewerCanvasConnected(canvas, signal);
@@ -802,7 +832,7 @@ export async function createCardBagViewer({
         name: frontBaseTexture.name,
         size: frontBaseTexture.getSize()
       });
-    } else {
+    } else if (cardBagMaterials) {
       writeDebugLog("warn", debugEvent(debugPrefix, "unity.frontBaseTexture.skipped"), {
         reason: REFLECTION_PROBE_SKIP_REASON ?? "runtime-disabled"
       });
@@ -819,14 +849,14 @@ export async function createCardBagViewer({
     const tuneMeshesStartedAt = performance.now();
     writeLoadingTimelineMark("loading.runtime.meshTune.start", loadingTimeline);
     ensureUnityTangents(result.meshes);
-    cardBagMaterials.tuneMeshes(result.meshes, frontBaseTexture);
+    cardBagMaterials?.tuneMeshes(result.meshes, frontBaseTexture);
     writeLoadingTimelineMark("loading.runtime.meshTune.done", loadingTimeline, {
       durationMs: loadingDurationSince(tuneMeshesStartedAt)
     });
 
     const afterTuneMeshesStartedAt = performance.now();
     writeLoadingTimelineMark("loading.runtime.afterTuneMeshes.start", loadingTimeline);
-    viewerExtension = await afterTuneMeshes?.({
+    viewerExtensionRef.current = await afterTuneMeshes?.({
       scene,
       engine,
       camera,
@@ -838,7 +868,7 @@ export async function createCardBagViewer({
     assertViewerCanvasConnected(canvas, signal);
     writeLoadingTimelineMark("loading.runtime.afterTuneMeshes.done", loadingTimeline, {
       durationMs: loadingDurationSince(afterTuneMeshesStartedAt),
-      hasExtension: Boolean(viewerExtension)
+      hasExtension: Boolean(viewerExtensionRef.current)
     });
     writeDebugLog("info", debugEvent(debugPrefix, "unity.materials.done"), {
       sceneMeshes: scene.meshes.length,
@@ -899,8 +929,8 @@ export async function createCardBagViewer({
     const elapsed = (performance.now() - bootTime) * 0.001;
     stageRoot.rotation.y = 0;
     gesture.applyRotation();
-    cardBagMaterials.update(camera.globalPosition);
-    viewerExtension?.update?.(elapsed, camera.globalPosition);
+    cardBagMaterials?.update(camera.globalPosition);
+    viewerExtensionRef.current?.update?.(elapsed, camera.globalPosition);
   });
 
   const renderFrame = () => {

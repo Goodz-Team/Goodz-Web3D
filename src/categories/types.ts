@@ -5,6 +5,7 @@ import type { AssetUrlResolver } from "./assetUrl";
 /** 谷子类型直接使用服务器返回的 type 字段（小写）。 */
 export type CategoryId =
   | "batchi"
+  | "enamel_pin"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
