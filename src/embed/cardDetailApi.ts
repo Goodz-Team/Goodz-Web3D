@@ -6,6 +6,8 @@
  * `{ data: { success: true, card, materials } }`.
  */
 
+import type { ClearCardConfig } from "../categories/clear-card/types";
+import type { PliqueAJourConfig } from "../categories/enamel-pin/types";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
 export type CardMaterialCollection = {
@@ -53,6 +55,22 @@ export type CardDetail = {
   gloss_varnish_texture_back?: string | null;
   normal_map_texture_back?: string | null;
   base_3d_web?: string | null;
+  /** Optional packed ENBP static brooch mesh URL for stepped vitreous medallions with closed bar-pin clasps. */
+  brooch_mesh_url?: string | null;
+  /** Optional 3-channel front relief height map (R=lettering, G=gold rim, B=enamel inlay). */
+  brooch_relief_texture?: string | null;
+  /** Optional generic Plique-à-jour geometry/optical/clutch configuration for `goodz_material: "plique-a-jour"`. */
+  plique_config?: PliqueAJourConfig | null;
+  /** Optional 3-channel clear-card relief/mould atlas URL (falls back to `masking_ink_texture`). */
+  clear_card_mould_texture?: string | null;
+  /** Optional explicit craft mask RGB URL (R=foil/wire, G=holo sparkle, B=frosted resin; falls back to `hot_stamping_texture`). */
+  clear_card_effect_mask?: string | null;
+  /** Optional multi-color stained-resin RGBA transmission map URL (falls back to `coating_texture`). */
+  clear_card_tint_map?: string | null;
+  /** Optional seamless caustic pool texture URL overriding the shared clear-card caustic texture. */
+  clear_card_caustic_texture?: string | null;
+  /** Optional generic clear-card geometry/alloy/craft/optics/backdrop configuration for `type: "clear_card"`. */
+  clear_card_config?: ClearCardConfig | null;
 };
 
 export type FetchCardDetailOptions = {

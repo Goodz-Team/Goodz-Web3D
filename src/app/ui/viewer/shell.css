@@ -26,8 +26,71 @@
 .viewer-actions {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   pointer-events: auto;
+}
+
+.viewer-backlight-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.viewer-backlight-toggle {
+  min-width: auto;
+  padding: 0 12px;
+  gap: 6px;
+  border-color: rgba(255, 248, 233, 0.22);
+  color: #fff8e9;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.viewer-backlight-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.viewer-backlight-toggle[aria-pressed="true"] {
+  color: #f3cf87;
+  border-color: rgba(243, 207, 135, 0.62);
+  background: rgba(58, 44, 22, 0.72);
+}
+
+.viewer-backlight-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid rgba(243, 207, 135, 0.34);
+  border-radius: 6px;
+  background: rgba(18, 18, 18, 0.78);
+  color: #f6ead2;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.viewer-backlight-slider[hidden] {
+  display: none;
+}
+
+.viewer-backlight-slider input[type="range"] {
+  width: 96px;
+  accent-color: #f3cf87;
+  cursor: pointer;
 }
 
 .viewer-back,

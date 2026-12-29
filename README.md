@@ -6,9 +6,9 @@
 
 **▶ [Try it in your browser: web3d.goodz.ai](https://web3d.goodz.ai)**
 
-**English** | [简体中文](./README.zh-CN.md)
+**English** | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
-[![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
+[![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.ai-5B8CFF.svg)](https://goodz.ai/)
 [![Website (CN)](https://img.shields.io/badge/Website_(CN)-goodz.work-FF6B81.svg)](https://goodz.work/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![Babylon.js](https://img.shields.io/badge/Babylon.js-9.x-BB464B.svg)](https://www.babylonjs.com/)
@@ -16,7 +16,7 @@
 [![Vite](https://img.shields.io/badge/Vite-8.x-646CFF.svg)](https://vite.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.12-339933.svg)](https://nodejs.org/)
 
-🌐 **Official Websites**: Global [https://goodz.com/](https://goodz.com/) ｜ China [https://goodz.work/](https://goodz.work/)
+🌐 **Official Websites**: Global [https://goodz.ai/](https://goodz.ai/) ｜ China [https://goodz.work/](https://goodz.work/)
 
 </div>
 
@@ -25,6 +25,8 @@
 ## Live 3D Showcase
 
 All previews below are captured directly from the built-in demos in this repository (rendered live in WebGL via Babylon.js + custom GLSL shaders):
+
+[Compare all 11 badge films](./docs/badge-films.md)
 
 <table>
   <tr>
@@ -106,11 +108,11 @@ The magic of physical collectibles and trading cards is never just a flat image�
 ### 1. Clone or Download
 
 ```bash
-git clone https://github.com/yufeimr-maker/Goodz-Web3D.git
+git clone https://github.com/Goodz-Team/Goodz-Web3D.git
 cd Goodz-Web3D
 ```
 
-> Or click **Code → Download ZIP** on [GitHub](https://github.com/yufeimr-maker/Goodz-Web3D), extract the archive, and open a terminal inside the folder.
+> Or click **Code → Download ZIP** on [GitHub](https://github.com/Goodz-Team/Goodz-Web3D), extract the archive, and open a terminal inside the folder.
 
 ### 2. Install Dependencies
 
@@ -201,13 +203,15 @@ Embed an interactive 3D collectible into any web page in just a few lines:
 
   const viewer = await mountGoodzViewer({
     container: document.getElementById("viewer"),
+    displayRegion: { width: 440, center: { x: 240, y: 240 } },
     cardDetail: {
       card: {
         id: 1,
         type: "ugc-badge",
         name: "My Custom Badge",
-        base_img_ui: "https://example.com/badge-front.webp",
-        main_texture: "https://example.com/badge-front.webp",
+        // Demo art, for trying this repository only. Use your own images on your site.
+        base_img_ui: "./assets/demo/badge/astrolabe-front.webp",
+        main_texture: "./assets/demo/badge/astrolabe-front.webp",
         main_texture_back: null
       },
       materials: {

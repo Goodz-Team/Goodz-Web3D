@@ -3,6 +3,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline";
 import { Effect } from "@babylonjs/core/Materials/effect";
 import { Engine } from "@babylonjs/core/Engines/engine";
+import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration";
 import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
@@ -379,13 +380,14 @@ function createUnityBloomPyramid(
   lensDirtTexture: Texture,
   dirtStrength: number,
   bloomAlphaMask: number,
-  effectiveBloom: EffectiveBloomConfig
+  effectiveBloom: EffectiveBloomConfig,
+  effectiveMsaaSamples: number
 ) {
   // URP bloom builds a downsample/upsample pyramid instead of a single blur pass.
   const scatter = unityBloomScatterToRadius(effectiveBloom.scatter);
   const mipCount = getUnityBloomMipCount(engine);
   const sceneCopy = createUnityBloomPostProcess("unity-bloom-scene-copy", "unitySceneCopy", [], null, 1, camera, engine);
-  sceneCopy.samples = UNITY_POST.msaaSamples;
+  sceneCopy.samples = effectiveMsaaSamples;
 
   const threshold = unityGammaToLinearSpace(effectiveBloom.threshold);
   const prefilter = createUnityBloomPostProcess(
@@ -505,6 +507,15 @@ function createUnityBloomPyramid(
   };
 }
 
+function resolveEffectiveMsaaSamples(engine: Engine, requested?: number) {
+  const target = requested ?? UNITY_POST.msaaSamples;
+  if (target <= 1 || engine.webGLVersion < 2) {
+    return 1;
+  }
+  const maxSamples = Math.max(1, engine.getCaps().maxMSAASamples || 1);
+  return clampNumber(Math.round(target), 1, maxSamples);
+}
+
 export function applyUnityPostProcessing(
   scene: Scene,
   camera: Camera,
@@ -514,6 +525,8 @@ export function applyUnityPostProcessing(
     bloomAlphaMask?: boolean;
     bloom?: UnityPostProcessingBloomOverrides;
     liftGammaGain?: UnityPostProcessingLiftGammaGainOverrides;
+    msaaSamples?: number;
+    fxaaEnabled?: boolean;
   }
 ) {
   prepareUnityImageProcessing(scene);
@@ -523,6 +536,7 @@ export function applyUnityPostProcessing(
   const postOverrides = getUnityPostOverrides();
   const bloomOverrides = options.bloom;
   const liftGammaGainOverrides = options.liftGammaGain;
+  const effectiveMsaaSamples = resolveEffectiveMsaaSamples(engine, options.msaaSamples);
 
   const effectiveBloom: EffectiveBloomConfig = {
     intensity: postOverrides.bloomIntensity ?? bloomOverrides?.intensity ?? UNITY_POST.bloom.intensity,
@@ -538,7 +552,7 @@ export function applyUnityPostProcessing(
   );
 
   const pipeline = new DefaultRenderingPipeline("unity-post-volume", true, scene, [camera]);
-  pipeline.samples = UNITY_POST.msaaSamples;
+  pipeline.samples = effectiveMsaaSamples;
   pipeline.fxaaEnabled = false;
   pipeline.imageProcessingEnabled = false;
   pipeline.sharpenEnabled = false;
@@ -570,7 +584,8 @@ export function applyUnityPostProcessing(
       lensDirtTexture,
       options.lensDirtScale,
       (options.bloomAlphaMask ?? true) ? 1 : 0,
-      effectiveBloom
+      effectiveBloom,
+      effectiveMsaaSamples
     );
   } else {
     const sceneCopy = createUnityBloomPostProcess(
@@ -582,7 +597,7 @@ export function applyUnityPostProcessing(
       camera,
       engine
     );
-    sceneCopy.samples = UNITY_POST.msaaSamples;
+    sceneCopy.samples = effectiveMsaaSamples;
   }
 
   if (applyLiftGammaGain) {
@@ -604,10 +619,31 @@ export function applyUnityPostProcessing(
   } else {
     createUnityBloomPostProcess("unity-post-final-resolve", "unityLinearResolve", [], null, 1, camera, engine);
   }
+
+  if (options.fxaaEnabled) {
+    new FxaaPostProcess("unity-post-fxaa", 1, camera, Texture.BILINEAR_SAMPLINGMODE, engine, false);
+  }
 }
 
-export function applyUnityLinearResolve(scene: Scene, camera: Camera, engine: Engine) {
+export function applyUnityLinearResolve(
+  scene: Scene,
+  camera: Camera,
+  engine: Engine,
+  options?: { msaaSamples?: number; fxaaEnabled?: boolean }
+) {
   prepareUnityImageProcessing(scene);
   registerUnityPostProcessShaders();
-  createUnityBloomPostProcess("unity-linear-resolve", "unityLinearResolve", [], null, 1, camera, engine);
+  const resolvePost = createUnityBloomPostProcess(
+    "unity-linear-resolve",
+    "unityLinearResolve",
+    [],
+    null,
+    1,
+    camera,
+    engine
+  );
+  resolvePost.samples = resolveEffectiveMsaaSamples(engine, options?.msaaSamples);
+  if (options?.fxaaEnabled) {
+    new FxaaPostProcess("unity-linear-fxaa", 1, camera, Texture.BILINEAR_SAMPLINGMODE, engine, false);
+  }
 }

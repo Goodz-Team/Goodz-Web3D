@@ -1,3 +1,5 @@
+import { BLOCK_CATEGORY } from "../categories/acrylic-block/catalog";
+import type { ClearCardMetalPreset } from "../categories/clear-card/types";
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
 import {
@@ -9,9 +11,12 @@ import type { CardDetail, CardDetailResult, CardMaterialCollection } from "./car
 /** 谷子类型直接使用服务器返回的 type 字段（小写），不再做内部映射。 */
 export type GoodzCategoryId =
   | "batchi"
+  | "enamel_pin"
+  | "clear_card"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
+  | "acrylic_block"
   | "card"
   | "physical"
   | "ugc-badge"
@@ -35,6 +40,21 @@ export function mapCardTypeToCategoryId(
     }
   }
   return categoryId;
+}
+
+const CLEAR_CARD_METAL_PRESET_NAMES = new Set<ClearCardMetalPreset>([
+  "gold",
+  "silver",
+  "rose-gold",
+  "champagne",
+  "gunmetal",
+  "holo-silver"
+]);
+
+function resolveClearCardMetalPresetHint(value?: string): ClearCardMetalPreset | undefined {
+  if (!value) return undefined;
+  const normalized = value.trim().toLowerCase() as ClearCardMetalPreset;
+  return CLEAR_CARD_METAL_PRESET_NAMES.has(normalized) ? normalized : undefined;
 }
 
 export function buildItemFromCardDetail(
@@ -69,6 +89,56 @@ export function buildItemFromCardDetail(
         materialCollection: materials ?? undefined
       } as GoodzItem;
 
+    case "enamel_pin": {
+      if (card.goodz_material === "plique-a-jour") {
+        return {
+          ...base,
+          broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+          ...(card.main_texture ? { pliqueInkTextureUrl: card.main_texture } : {}),
+          ...(card.normal_map_texture ? { pliqueFrontTextureUrl: card.normal_map_texture } : {}),
+          ...(card.normal_map_texture_back ? { pliqueBackTextureUrl: card.normal_map_texture_back } : {}),
+          ...(card.masking_ink_texture ? { pliqueDataTextureUrl: card.masking_ink_texture } : {}),
+          ...(card.refraction_pattern ? { pliqueGlassTextureUrl: card.refraction_pattern } : {}),
+          ...(card.plique_config ? { pliqueConfig: card.plique_config } : {}),
+          shaderStyle: "plique-a-jour"
+        } as GoodzItem;
+      }
+      const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
+      return {
+        ...base,
+        broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+        ...(reliefUrl ? { broochReliefTextureUrl: reliefUrl } : {}),
+        ...(card.normal_map_texture ? { enamelNormalTextureUrl: card.normal_map_texture } : {}),
+        ...(card.normal_map_texture_back ? { stampNormalTextureUrl: card.normal_map_texture_back } : {}),
+        ...(card.goodz_material === "baked-enamel-edge" ? { shaderStyle: "baked-enamel-edge" } : {})
+      } as GoodzItem;
+    }
+
+    case "clear_card": {
+      const mouldUrl = card.clear_card_mould_texture ?? card.masking_ink_texture ?? undefined;
+      const effectMaskUrl = card.clear_card_effect_mask ?? card.hot_stamping_texture ?? undefined;
+      const tintMapUrl = card.clear_card_tint_map ?? card.coating_texture ?? undefined;
+      const presetHint = resolveClearCardMetalPresetHint(card.goodz_material);
+      const mergedConfig =
+        card.clear_card_config || presetHint
+          ? {
+              ...(presetHint ? { metalPreset: presetHint } : {}),
+              ...(card.clear_card_config ?? {})
+            }
+          : undefined;
+      return {
+        ...base,
+        ...(card.base_3d_web ? { modelUrl: card.base_3d_web } : {}),
+        figureTextureUrl: card.main_texture,
+        ...(card.main_texture_back ? { backFigureTextureUrl: card.main_texture_back } : {}),
+        ...(mouldUrl ? { mouldTextureUrl: mouldUrl } : {}),
+        ...(effectMaskUrl ? { effectMaskTextureUrl: effectMaskUrl } : {}),
+        ...(tintMapUrl ? { tintMapTextureUrl: tintMapUrl } : {}),
+        ...(card.clear_card_caustic_texture ? { causticPoolUrl: card.clear_card_caustic_texture } : {}),
+        ...(mergedConfig ? { clearCardConfig: mergedConfig } : {})
+      } as GoodzItem;
+    }
+
     case "card":
       return {
         ...base,
@@ -97,6 +167,22 @@ export function buildItemFromCardDetail(
         hotStampingMaskTextureUrl: card.hot_stamping_texture || undefined,
         hotStampingNormalTextureUrl: card.normal_map_texture || undefined
       } as GoodzItem;
+
+    case "acrylic_block": {
+      // 方砖查看器按模型 ID 选择横竖相机，卡片 ID 可能是业务编号。
+      const modelName = card.base_3d_web?.split(/[?#]/, 1)[0].split("/").pop();
+      const block = BLOCK_CATEGORY.items.find((item) => modelName === `${item.id}.glb`)
+        ?? BLOCK_CATEGORY.items.find((item) => item.id === base.id)
+        ?? BLOCK_CATEGORY.items[0];
+      return {
+        ...base,
+        id: block.id,
+        ...(card.thumbnail_region && { thumbnailRegion: card.thumbnail_region }),
+        modelUrl: card.base_3d_web || block.modelUrl,
+        frontTextureUrl: card.main_texture,
+        backTextureUrl: card.main_texture_back?.trim() || card.main_texture
+      };
+    }
 
     case "acrylic_stand":
       return {

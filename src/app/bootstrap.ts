@@ -4,6 +4,7 @@ import { writeDebugLog } from "../debug/log";
 import { parseRoute, setRoute } from "./router";
 import { renderCatalogScreen } from "./ui/catalog/catalog";
 import {
+  detectAppLocale,
   getAppCopy,
   getAppLocale,
   getCategoryDisplayName,
@@ -56,7 +57,10 @@ export function bootstrapApp() {
     void viewerController.ensureViewer(route.category, route.item);
   }
 
+  let renderedUrl: string;
+
   function renderRoute() {
+    renderedUrl = window.location.href;
     const route = parseRoute();
 
     if (route.view === "home") {
@@ -79,7 +83,7 @@ export function bootstrapApp() {
         : null;
     if (langToggle) {
       event.preventDefault();
-      toggleAppLocale();
+      toggleAppLocale(langToggle.dataset.locale);
       renderRoute();
       return;
     }
@@ -94,7 +98,15 @@ export function bootstrapApp() {
     setRoute(target.dataset.route ?? "#/", renderRoute);
   });
 
-  window.addEventListener("hashchange", renderRoute);
+  function restoreRoute() {
+    // A single traversal can fire both popstate and hashchange.
+    if (window.location.href === renderedUrl) return;
+    setAppLocale(detectAppLocale());
+    renderRoute();
+  }
+
+  window.addEventListener("popstate", restoreRoute);
+  window.addEventListener("hashchange", restoreRoute);
 
   if (!window.location.hash) {
     window.history.replaceState(null, "", "#/");

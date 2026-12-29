@@ -32,11 +32,19 @@ export type ViewerLayerDebug = {
   }[];
 };
 
+export type ViewerBacklightControl = {
+  readonly enabled: boolean;
+  readonly intensity: number;
+  setEnabled(enabled: boolean): void;
+  setIntensity(intensity: number): void;
+};
+
 export type ViewerRuntime = {
   resize(): void;
   dispose(): void;
   layerDebug?: ViewerLayerDebug;
   observeFps?(update: (fps: number) => void): void;
+  backlightControl?: ViewerBacklightControl;
   setSparkleEnabled?(enabled: boolean): void;
   setActive?(active: boolean): void;
   /**

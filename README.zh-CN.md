@@ -2,13 +2,13 @@
 
 # ✨ Goodz-Web3D
 
-**在浏览器里真实地「盘谷子、赏闪卡」—— 开源 WebGL 电子谷子与收藏卡牌 3D 渲染引擎**
+**在浏览器里真实地「盘谷子、赏镭射卡」—— 开源 WebGL 电子谷子与收藏卡牌 3D 渲染引擎**
 
 **▶ [在浏览器里转转看：web3d.goodz.ai](https://web3d.goodz.ai/zh/)**
 
-[English](./README.md) | **简体中文**
+[English](./README.md) | **简体中文** | [日本語](./README.ja.md)
 
-[![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.com-5B8CFF.svg)](https://goodz.com/)
+[![Website (Global)](https://img.shields.io/badge/Website_(Global)-goodz.ai-5B8CFF.svg)](https://goodz.ai/)
 [![Website (CN)](https://img.shields.io/badge/Website_(CN)-goodz.work-FF6B81.svg)](https://goodz.work/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![Babylon.js](https://img.shields.io/badge/Babylon.js-9.x-BB464B.svg)](https://www.babylonjs.com/)
@@ -16,7 +16,7 @@
 [![Vite](https://img.shields.io/badge/Vite-8.x-646CFF.svg)](https://vite.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.12-339933.svg)](https://nodejs.org/)
 
-🌐 **官网**：国际站 [https://goodz.com/](https://goodz.com/) ｜ 国内站 [https://goodz.work/](https://goodz.work/)
+🌐 **官网**：国际站 [https://goodz.ai/](https://goodz.ai/) ｜ 国内站 [https://goodz.work/](https://goodz.work/)
 
 </div>
 
@@ -25,6 +25,8 @@
 ## 3D 渲染效果预览
 
 以下预览均直接录制自本仓库内置示例（基于 Babylon.js + 自研 GLSL 着色器在浏览器中实时 WebGL 渲染）：
+
+[对比 11 种吧唧膜的实际效果](./docs/badge-films.md)
 
 <table>
   <tr>
@@ -86,12 +88,12 @@
 
 实体谷子与收藏卡牌的灵魂从来不只是一张平面图，而是**指尖转动物件那一刻的光影流转**——
 
-- **收藏卡牌 / 闪卡**在光线下交错浮现的**多层镭射、局部光油、烫金、覆膜、折光暗纹与双层 Fresnel 高光**；
+- **收藏卡牌 / 镭射卡**在光线下交错浮现的**多层镭射、局部光油、烫金、覆膜、折光暗纹与双层 Fresnel 高光**；
 - **吧唧**在不同角度下浮现的**细闪、镭射底纹、局部烫金**，以及背面金属拉丝与别针投下的微阴影；
 - **拍立得相纸**表面的**珠光质感与烫金 / 烫银**；
 - **厚亚克力挂件、立牌、方砖**切面中透出的**透明玻璃折射、边缘高光与双面夹层印刷**。
 
-**Goodz-Web3D** 将这些实体周边与卡牌工艺搬进浏览器：基于 **Babylon.js + TypeScript + 自定义 GLSL 着色器**，采用完整的 **Linear Color Space** 渲染管线，让用户在桌面端与移动端都能零安装、低门槛地体验「电子谷子」与「3D 闪卡」的真实材质与手感。
+**Goodz-Web3D** 将这些实体周边与卡牌工艺搬进浏览器：基于 **Babylon.js + TypeScript + 自定义 GLSL 着色器**，采用完整的 **Linear Color Space** 渲染管线，让用户在桌面端与移动端都能零安装、低门槛地体验「电子谷子」与「3D 镭射卡」的真实材质与手感。
 
 ---
 
@@ -106,11 +108,11 @@
 ### 1. 克隆或下载代码
 
 ```bash
-git clone https://github.com/yufeimr-maker/Goodz-Web3D.git
+git clone https://github.com/Goodz-Team/Goodz-Web3D.git
 cd Goodz-Web3D
 ```
 
-> 也可以直接在 [GitHub 仓库页](https://github.com/yufeimr-maker/Goodz-Web3D) 点击 **Code → Download ZIP** 下载并解压到本地目录。
+> 也可以直接在 [GitHub 仓库页](https://github.com/Goodz-Team/Goodz-Web3D) 点击 **Code → Download ZIP** 下载并解压到本地目录。
 
 ### 2. 安装依赖
 
@@ -201,13 +203,15 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
   const viewer = await mountGoodzViewer({
     container: document.getElementById("viewer"),
+    displayRegion: { width: 440, center: { x: 240, y: 240 } },
     cardDetail: {
       card: {
         id: 1,
         type: "ugc-badge",
-        name: "My Custom Badge",
-        base_img_ui: "https://example.com/badge-front.webp",
-        main_texture: "https://example.com/badge-front.webp",
+        name: "我的定制吧唧",
+        // 演示图只供在本仓库里试跑，放到自己的网页上请换成你自己的图。
+        base_img_ui: "./assets/demo/badge/astrolabe-front.webp",
+        main_texture: "./assets/demo/badge/astrolabe-front.webp",
         main_texture_back: null
       },
       materials: {

@@ -75,6 +75,13 @@
         background: #282c45;
       }
 
+      select:disabled,
+      button:disabled,
+      label:has(input:disabled) {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
       .main {
         flex: 1;
         display: grid;
@@ -173,6 +180,16 @@
         font-size: 12px;
       }
 
+      html:lang(ja) .group {
+        max-width: 100%;
+        flex-wrap: wrap;
+      }
+
+      html:lang(ja) select {
+        min-width: 0;
+        max-width: 100%;
+      }
+
       .lang-btn {
         margin-left: auto;
         color: #7fd7ce;
@@ -199,6 +216,7 @@
         <button id="alpha-btn" type="button">Alpha Map</button>
       </div>
       <button class="lang-btn" id="lang-btn" type="button">中文</button>
+      <button id="lang-alt" type="button">日本語</button>
     </div>
 
     <div class="main">
@@ -270,6 +288,7 @@
 
       const PRESETS = {
         "ugc-badge-laser": {
+          ja: "缶バッジ・アストロラーベのホログラム",
           label: "UGC Badge — Astrolabe Laser Film",
           detail: () =>
             makeCardDetail({
@@ -281,6 +300,7 @@
             })
         },
         "badge-pukd1-1": {
+          ja: "缶バッジ・ベンガルヤマネコ (PUKD1-1)",
           label: "Badge — 豹猫 (PUKD1-1)",
           detail: () =>
             makeCardDetail({
@@ -296,6 +316,7 @@
             })
         },
         "badge-pukd1-7": {
+          ja: "缶バッジ・アメリカンショートヘア (PUKD1-7)",
           label: "Badge — 美短 (PUKD1-7)",
           detail: () =>
             makeCardDetail({
@@ -311,6 +332,7 @@
             })
         },
         "ugc-card-lit": {
+          ja: "オリジナルカード・アストロラーベ Card_Lit",
           label: "UGC Card — Astrolabe Card_Lit",
           detail: () =>
             makeCardDetail({
@@ -330,6 +352,7 @@
             })
         },
         "card-thbh1-59": {
+          ja: "カード・静 (THBH1-59)",
           label: "Card — 静 (THBH1-59)",
           detail: () =>
             makeCardDetail({
@@ -355,6 +378,7 @@
             })
         },
         "card-thbh1-56": {
+          ja: "カード・ショゴス (THBH1-56)",
           label: "Card — 修格斯 (THBH1-56)",
           detail: () =>
             makeCardDetail({
@@ -380,6 +404,7 @@
             })
         },
         "instant-film-gold": {
+          ja: "フォト風カード・黄昏の天文台（金箔）",
           label: "Instant Film — Twilight Gold Foil",
           detail: () =>
             makeCardDetail({
@@ -394,6 +419,7 @@
             })
         },
         "instant-film-silver": {
+          ja: "フォト風カード・桜のテラリウム（銀箔）",
           label: "Instant Film — Sakura Silver Foil",
           detail: () =>
             makeCardDetail({
@@ -409,6 +435,7 @@
             })
         },
         "acrylic-wts1-3": {
+          ja: "アクリルチャーム・九尾の狐 (WTS1-3)",
           label: "Acrylic Charm — 九尾 (WTS1-3)",
           detail: () =>
             makeCardDetail({
@@ -424,6 +451,7 @@
             })
         },
         "acrylic-wts1-8": {
+          ja: "アクリルチャーム・ショウジョウ (WTS1-8)",
           label: "Acrylic Charm — 狌狌 (WTS1-8)",
           detail: () =>
             makeCardDetail({
@@ -439,6 +467,7 @@
             })
         },
         "standee-lumia": {
+          ja: "アクリルスタンド・ルミア",
           label: "Acrylic Standee — Lumia (Starlight)",
           detail: () =>
             makeCardDetail({
@@ -453,6 +482,7 @@
             })
         },
         "standee-hiyu": {
+          ja: "アクリルスタンド・ヒユ",
           label: "Acrylic Standee — Hiyu (Sakura Kitsune)",
           detail: () =>
             makeCardDetail({
@@ -466,7 +496,23 @@
               }
             })
         },
+        "clear-card-moontide": {
+          ja: "クリアカード・汐 Moontide",
+          label: "Clear Card — 汐 · Moontide",
+          detail: () =>
+            makeCardDetail({
+              id: 14,
+              type: "clear_card",
+              name: "汐 · Moontide 透明金边水牌",
+              front: "./assets/demo/clear-card/moontide-figure.webp",
+              extras: {
+                base_img_ui: "./assets/demo/clear-card/moontide-thumb.webp",
+                clear_card_mould_texture: "./assets/demo/clear-card/moontide-mould.webp"
+              }
+            })
+        },
         "physical-pack": {
+          ja: "ブラインドパック・ゴロゴロ王国 (PUKD1)",
           label: "Foil Pack — Purr Kingdom (PUKD1)",
           detail: () =>
             makeCardDetail({
@@ -523,6 +569,23 @@
           ready: (type, name) => `Ready · ${type} (${name})`,
           invalidJson: (msg) => `Invalid JSON: ${msg}`
         },
+        ja: {
+          title: "GoodZ Web3D ・ 埋め込み用 SDK のデモ",
+          preset: "プリセット",
+          apply: "JSON を適用",
+          front: "表面",
+          back: "裏面",
+          spin: "180° 回転",
+          transparent: "背景を透過",
+          shot: "画像を保存",
+          alpha: "アルファマスク",
+          editor: "<code>cardDetail</code> の JSON を編集して「JSON を適用」を押してください。バックエンドは不要です。",
+          download: "PNG をダウンロード",
+          switchLabel: "EN",
+          loading: () => "読み込み中…",
+          ready: () => "表示中",
+          invalidJson: () => "JSON の形式を確認してください"
+        },
         zh: {
           title: "Goodz-Web3D — Embed SDK 演练场",
           preset: "示例预设",
@@ -544,17 +607,20 @@
 
       function detectLocale() {
         const q = new URLSearchParams(window.location.search).get("lang")?.toLowerCase();
+        if (q?.startsWith("ja")) return "ja";
         if (q?.startsWith("zh")) return "zh";
         if (q?.startsWith("en")) return "en";
         try {
           const saved = window.localStorage.getItem(LOCALE_KEY);
-          if (saved === "zh" || saved === "en") return saved;
+          if (saved === "zh" || saved === "en" || saved === "ja") return saved;
         } catch {}
+        if (navigator.language?.toLowerCase().startsWith("ja")) return "ja";
         return navigator.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
       }
 
       let locale = detectLocale();
       const presetSelect = document.getElementById("preset-select");
+      const applyBtn = document.getElementById("apply-btn");
       const jsonEditor = document.getElementById("card-json");
       const container = document.getElementById("viewer");
       const statusText = document.getElementById("status-text");
@@ -566,13 +632,36 @@
       const captureDownload = document.getElementById("capture-download");
       const langBtn = document.getElementById("lang-btn");
 
+      const originalBrand = document.getElementById("brand-link").textContent;
+      const langAlt = document.getElementById("lang-alt");
+      let viewer = null;
+      let status = { kind: "loading", name: "" };
+
+      function showStatus(next = status) {
+        status = next;
+        const t = UI_COPY[locale];
+        switch (status.kind) {
+          case "loading":
+            statusText.textContent = t.loading(status.name);
+            break;
+          case "ready":
+            statusText.textContent = t.ready(status.card.type, status.card.name);
+            break;
+          case "error":
+            statusText.textContent = status.invalidJson
+              ? t.invalidJson(status.message)
+              : locale === "ja" ? "読み込めませんでした" : `Error: ${status.message}`;
+            break;
+        }
+      }
+
       function applyLocaleUi() {
         const t = UI_COPY[locale];
-        document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
+        document.documentElement.lang = locale === "zh" ? "zh-CN" : locale;
         document.title = t.title;
         document.getElementById("brand-link").href = `./?lang=${locale}`;
         document.getElementById("preset-label").textContent = t.preset;
-        document.getElementById("apply-btn").textContent = t.apply;
+        applyBtn.textContent = t.apply;
         document.getElementById("front-btn").textContent = t.front;
         document.getElementById("back-btn").textContent = t.back;
         document.getElementById("spin-btn").textContent = t.spin;
@@ -582,15 +671,35 @@
         document.getElementById("editor-label").innerHTML = t.editor;
         captureDownload.textContent = t.download;
         langBtn.textContent = t.switchLabel;
+        langAlt.textContent = locale === "ja" ? "中文" : "日本語";
+        document.getElementById("brand-link").textContent = locale === "ja" ? "GoodZ Web3D" : originalBrand;
+        captureImg.alt = locale === "ja" ? "書き出した画像" : "Captured output";
+        for (const option of presetSelect.options) {
+          const entry = PRESETS[option.value];
+          option.textContent = locale === "ja" ? entry.ja : entry.label;
+        }
+        showStatus();
+        rotationText.textContent = "";
+        const sparkle = container.querySelector(".goodz-viewer-sparkle");
+        const loading = container.querySelector(".goodz-viewer-label");
+        if (loading) loading.textContent = locale === "ja" ? "読み込み中" : "加载中";
+        if (sparkle) sparkle.firstChild.textContent = locale === "ja" ? "ラメ" : "细闪";
+        if (captureImg.src) updateCaptureLabel(captureImg.dataset.kind);
         try {
           window.localStorage.setItem(LOCALE_KEY, locale);
         } catch {}
       }
 
-      langBtn.addEventListener("click", () => {
-        locale = locale === "zh" ? "en" : "zh";
+      function switchLanguage(next) {
+        locale = next;
+        const url = new URL(location.href);
+        url.searchParams.set("lang", locale);
+        history.replaceState(null, "", url);
         applyLocaleUi();
-      });
+      }
+
+      langBtn.addEventListener("click", () => switchLanguage(locale === "en" ? "zh" : "en"));
+      langAlt.addEventListener("click", () => switchLanguage(locale === "ja" ? "zh" : "ja"));
 
       for (const [key, entry] of Object.entries(PRESETS)) {
         const option = document.createElement("option");
@@ -603,7 +712,6 @@
 
       const apiBaseUrl = new URL("./", window.location.href).href;
       const { mountGoodzViewer } = await loadEmbedApi();
-      let viewer = null;
 
       function parseEditorDetail() {
         const parsed = JSON.parse(jsonEditor.value);
@@ -613,20 +721,30 @@
         return parsed;
       }
 
+      function setMounting(mounting) {
+        presetSelect.disabled = mounting;
+        applyBtn.disabled = mounting;
+        transparentToggle.disabled = mounting;
+      }
+
       async function mountOrUpdate(forceRemount = false) {
-        const t = UI_COPY[locale];
         let cardDetail;
         try {
           cardDetail = parseEditorDetail();
         } catch (error) {
-          statusText.textContent = t.invalidJson(error.message);
+          showStatus({ kind: "error", invalidJson: true, message: error.message });
           return;
         }
 
-        statusText.textContent = t.loading(cardDetail.card.name || cardDetail.card.type);
+        showStatus({ kind: "loading", name: cardDetail.card.name || cardDetail.card.type });
+        const mounting = !viewer || forceRemount;
         try {
-          if (!viewer || forceRemount) {
+          if (mounting) {
+            setMounting(true);
             viewer?.dispose();
+            viewer = null;
+            window.goodzEmbedViewer = null;
+            rotationText.textContent = "";
             viewer = await mountGoodzViewer({
               container,
               cardDetail,
@@ -638,15 +756,19 @@
           } else {
             await viewer.update({ cardDetail });
           }
-          statusText.textContent = UI_COPY[locale].ready(cardDetail.card.type, cardDetail.card.name);
+          showStatus({ kind: "ready", card: cardDetail.card });
         } catch (error) {
           console.error("[embed-demo]", error);
-          statusText.textContent = `Error: ${error.message ?? error}`;
+          showStatus({ kind: "error", message: error.message ?? error });
+        } finally {
+          if (mounting) setMounting(false);
         }
       }
 
       function selectPreset(key) {
-        jsonEditor.value = JSON.stringify(PRESETS[key].detail(), null, 2);
+        const detail = PRESETS[key].detail();
+        if (locale === "ja") detail.card.name = PRESETS[key].ja;
+        jsonEditor.value = JSON.stringify(detail, null, 2);
       }
 
       presetSelect.addEventListener("change", () => {
@@ -654,7 +776,7 @@
         void mountOrUpdate(false);
       });
 
-      document.getElementById("apply-btn").addEventListener("click", () => void mountOrUpdate(false));
+      applyBtn.addEventListener("click", () => void mountOrUpdate(false));
       transparentToggle.addEventListener("change", () => void mountOrUpdate(true));
       document.getElementById("front-btn").addEventListener("click", () => viewer?.setRotation(0, 0));
       document.getElementById("back-btn").addEventListener("click", () => viewer?.setRotation(180, 0));
@@ -663,16 +785,23 @@
         if (current) viewer.setRotation(current.yaw + 180, 0);
       });
 
+      function updateCaptureLabel(kind) {
+        const t = UI_COPY[locale];
+        const label = locale === "ja" ? (kind === "alpha" ? t.alpha : "画像") : (kind === "alpha" ? "Alpha Map" : "Screenshot");
+        captureMeta.textContent = `${label} · ${(captureImg.src.length / 1024).toFixed(1)} KB`;
+      }
+
       async function handleCapture(kind) {
         if (!viewer) return;
         const fn = kind === "alpha" ? viewer.getDisplayRegionAlphaMap : viewer.getDisplayRegionScreenshot;
         const dataUrl = await fn?.();
         if (!dataUrl) {
-          statusText.textContent = `Capture (${kind}) returned null`;
+          statusText.textContent = locale === "ja" ? "画像を書き出せませんでした" : `Capture (${kind}) returned null`;
           return;
         }
         captureImg.src = dataUrl;
-        captureMeta.textContent = `${kind === "alpha" ? "Alpha Map" : "Screenshot"} · ${(dataUrl.length / 1024).toFixed(1)} KB`;
+        captureImg.dataset.kind = kind;
+        updateCaptureLabel(kind);
         captureDownload.href = dataUrl;
         captureDownload.download = `goodz-${kind}.png`;
         capturePreview.classList.add("visible");
@@ -684,7 +813,9 @@
       setInterval(() => {
         const rot = viewer?.getRotation();
         if (rot) {
-          rotationText.textContent = `yaw ${rot.yaw.toFixed(1)}° / pitch ${rot.pitch.toFixed(1)}°`;
+          rotationText.textContent = locale === "ja"
+            ? `左右 ${rot.yaw.toFixed(1)}° / 上下 ${rot.pitch.toFixed(1)}°`
+            : `yaw ${rot.yaw.toFixed(1)}° / pitch ${rot.pitch.toFixed(1)}°`;
         }
       }, 200);
 

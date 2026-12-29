@@ -23,9 +23,7 @@ import {
   showEmbedLoading,
   showEmbedReady,
   updateRegionDebugOverlay,
-  updateSparkleToggle,
-  ERROR_LABEL,
-  LOADING_LABEL
+  updateSparkleToggle
 } from "./embedSurface";
 
 export type { GoodzCategoryId } from "./cardDetailItem";
@@ -538,9 +536,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
     // 只有首次挂载才显示 loading 遮罩；轮播切换时旧画面保持可见直到新 viewer ready
     const isFirstMount = activeSlot === null;
     if (isFirstMount) {
-      surface.root.dataset.state = "loading";
-      surface.label.textContent = LOADING_LABEL;
-      surface.error.textContent = ERROR_LABEL;
+      showEmbedLoading(surface);
     }
 
     // 命中预载（已建好或仍在建）就直接接管；否则取消无关预载，在空闲 canvas 上构建
