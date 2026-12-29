@@ -11,6 +11,7 @@ import type { CardDetail, CardDetailResult, CardMaterialCollection } from "./car
 export type GoodzCategoryId =
   | "batchi"
   | "enamel_pin"
+  | "clear_card"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
@@ -73,6 +74,19 @@ export function buildItemFromCardDetail(
       } as GoodzItem;
 
     case "enamel_pin": {
+      if (card.goodz_material === "plique-a-jour") {
+        return {
+          ...base,
+          broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+          ...(card.main_texture ? { pliqueInkTextureUrl: card.main_texture } : {}),
+          ...(card.normal_map_texture ? { pliqueFrontTextureUrl: card.normal_map_texture } : {}),
+          ...(card.normal_map_texture_back ? { pliqueBackTextureUrl: card.normal_map_texture_back } : {}),
+          ...(card.masking_ink_texture ? { pliqueDataTextureUrl: card.masking_ink_texture } : {}),
+          ...(card.refraction_pattern ? { pliqueGlassTextureUrl: card.refraction_pattern } : {}),
+          ...(card.plique_config ? { pliqueConfig: card.plique_config } : {}),
+          shaderStyle: "plique-a-jour"
+        } as GoodzItem;
+      }
       const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
       return {
         ...base,
@@ -83,6 +97,15 @@ export function buildItemFromCardDetail(
         ...(card.goodz_material === "baked-enamel-edge" ? { shaderStyle: "baked-enamel-edge" } : {})
       } as GoodzItem;
     }
+
+    case "clear_card":
+      return {
+        ...base,
+        figureTextureUrl: card.main_texture,
+        mouldTextureUrl: card.clear_card_mould_texture ?? card.masking_ink_texture ?? "",
+        ...(card.clear_card_caustic_texture ? { causticPoolUrl: card.clear_card_caustic_texture } : {}),
+        ...(card.clear_card_config ? { clearCardConfig: card.clear_card_config } : {})
+      } as GoodzItem;
 
     case "card":
       return {

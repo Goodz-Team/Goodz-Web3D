@@ -18,6 +18,11 @@ import {
   ENAMEL_BAKED_EDGE_SAMPLERS,
   getBakedEnamelEdgeFragmentShaderSource
 } from "./bakedEnamelShaders.ts";
+import {
+  ENAMEL_PLIQUE_SAMPLERS,
+  getPliqueAJourFragmentShaderSource,
+  resolvePliqueAJourConfig
+} from "./pliqueAJourShaders.ts";
 import { ENAMEL_PIN_CATEGORY } from "./catalog.ts";
 import { buildItemFromCardDetail } from "../../embed/cardDetailItem.ts";
 
@@ -321,5 +326,194 @@ test("baked-enamel #edge shader and catalog use unified HDR samplerCube reflecti
   assert.ok(
     pegatron.broochReliefTextureUrl && pegatron.enamelNormalTextureUrl && pegatron.stampNormalTextureUrl,
     "PEGATRON 5G item must register unified relief/enamelNormal/stampNormal texture URLs"
+  );
+});
+
+test("Embed SDK maps plique-a-jour cardDetail fields and generic plique_config onto enamel_pin unified pipeline", () => {
+  const customConfig = {
+    unitsPerBlenderUnit: 140,
+    uvSpan: [480, 480],
+    halfThickness: 8,
+    clutches: [{ x: 0, y: 0, radius: 38 }]
+  };
+  const item = buildItemFromCardDetail("enamel_pin", {
+    card: {
+      id: 312,
+      type: "enamel_pin",
+      name: "Plique-à-jour Badge",
+      base_img_ui: "./plique-a-jour-thumb.png",
+      main_texture: "./plique-a-jour-ink.webp",
+      base_3d_web: "./plique-a-jour.bin",
+      normal_map_texture: "./plique-a-jour-front.webp",
+      normal_map_texture_back: "./plique-a-jour-back.webp",
+      masking_ink_texture: "./plique-a-jour-data.webp",
+      refraction_pattern: "./plique-a-jour-glass.webp",
+      plique_config: customConfig,
+      goodz_material: "plique-a-jour"
+    },
+    materials: null
+  });
+  assert.equal(item.broochMeshUrl, "./plique-a-jour.bin");
+  assert.equal(item.pliqueInkTextureUrl, "./plique-a-jour-ink.webp");
+  assert.equal(item.pliqueFrontTextureUrl, "./plique-a-jour-front.webp");
+  assert.equal(item.pliqueBackTextureUrl, "./plique-a-jour-back.webp");
+  assert.equal(item.pliqueDataTextureUrl, "./plique-a-jour-data.webp");
+  assert.equal(item.pliqueGlassTextureUrl, "./plique-a-jour-glass.webp");
+  assert.deepEqual(item.pliqueConfig, customConfig);
+  assert.equal(item.shaderStyle, "plique-a-jour");
+
+  const resolved = resolvePliqueAJourConfig(customConfig);
+  assert.deepEqual(resolved.uvSpan, [480, 480]);
+  assert.equal(resolved.clutches.length, 1);
+  assert.equal(resolved.halfThickness, 8);
+});
+
+test("Plique-à-jour ENBP binary is a watertight manifold mesh with 5 raised 3D bosses and 2 rubber clutches", () => {
+  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/plique-a-jour.bin"));
+  const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+  const parsed = parseBroochMeshBinary(arrayBuffer);
+  assert.equal(parsed.parts.length, 1);
+  assert.equal(parsed.posScale, 12500);
+
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const meshes = buildBroochMeshesFromBuffer(scene, arrayBuffer);
+    assert.equal(meshes.length, 1);
+
+    const [mesh] = meshes;
+    const totalTris = (mesh.getIndices()?.length ?? 0) / 3;
+    assert.ok(totalTris >= 18000 && totalTris <= 26000, `Expected 18k-26k triangles, got ${totalTris}`);
+    assertBabylonMeshWinding(mesh);
+
+    // Watertight manifold edge verification across welded 3D positions
+    const pos = mesh.getVerticesData("position");
+    const nor = mesh.getVerticesData("normal");
+    const uv2 = mesh.getVerticesData("uv2");
+    const idx = mesh.getIndices();
+    assert.ok(pos && nor && uv2 && idx, "Plique-à-jour mesh must have position, normal, uv2, and indices");
+
+    const vMap = new Map();
+    const weld = new Int32Array(pos.length / 3);
+    for (let i = 0; i < weld.length; i += 1) {
+      const k = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`;
+      let id = vMap.get(k);
+      if (id === undefined) {
+        id = vMap.size;
+        vMap.set(k, id);
+      }
+      weld[i] = id;
+    }
+    const edgeDirs = new Map();
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = weld[idx[i]];
+      const b = weld[idx[i + 1]];
+      const c = weld[idx[i + 2]];
+      if (a === b || b === c || c === a) continue;
+      for (const [u, w] of [[a, b], [b, c], [c, a]]) {
+        const lo = u < w ? u : w;
+        const hi = u < w ? w : u;
+        const ek = lo * 131072 + hi;
+        let list = edgeDirs.get(ek);
+        if (!list) {
+          list = [];
+          edgeDirs.set(ek, list);
+        }
+        list.push(u < w);
+      }
+    }
+    let openEdges = 0;
+    let inconsistentEdges = 0;
+    for (const dirs of edgeDirs.values()) {
+      if (dirs.length === 1) openEdges += 1;
+      else if (dirs.length === 2 && dirs[0] === dirs[1]) inconsistentEdges += 1;
+    }
+    assert.equal(openEdges, 0, `Expected watertight Plique-à-jour mesh, found ${openEdges} open edges`);
+    assert.equal(inconsistentEdges, 0, `Found ${inconsistentEdges} flipped manifold seams`);
+
+    const kinds = new Set();
+    const clutchItems = new Set();
+    let minFrontZ = Infinity;
+    let maxBackZ = -Infinity;
+    let bossVerts = 0;
+    let rubberVerts = 0;
+
+    for (let i = 0; i < uv2.length; i += 2) {
+      const vi = i / 2;
+      const kind = Math.round(uv2[i]);
+      const item = Math.round(uv2[i + 1]);
+      const z = pos[vi * 3 + 2];
+      kinds.add(kind);
+      if (kind === 4) {
+        bossVerts += 1;
+        if (z < minFrontZ) minFrontZ = z;
+      }
+      if (kind === 3) {
+        rubberVerts += 1;
+        clutchItems.add(item);
+        if (z > maxBackZ) maxBackZ = z;
+      }
+    }
+
+    for (const expectedKind of [0, 1, 2, 3, 4]) {
+      assert.ok(kinds.has(expectedKind), `Expected material kind ${expectedKind} in Plique-à-jour mesh`);
+    }
+    assert.ok(bossVerts > 400, `Expected 5 raised 3D gold boss domes (>400 verts), got ${bossVerts}`);
+    assert.ok(minFrontZ < -0.02, `Expected 3D bosses protruding toward -Z camera, minFrontZ=${minFrontZ}`);
+    assert.ok(rubberVerts > 4000, `Expected 2 moulded rubber pin clutches, got ${rubberVerts} verts`);
+    assert.ok(clutchItems.has(1) && clutchItems.has(2), "Expected both upper (#1) and lower (#2) rubber clutches");
+    assert.ok(maxBackZ > 0.05, `Expected rubber clutches protruding toward +Z back, maxBackZ=${maxBackZ}`);
+
+    scene.dispose();
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("Plique-à-jour shader and catalog are fully parameterized with unified HDR probe, refraction, and POM", () => {
+  assert.equal(ENAMEL_PLIQUE_SAMPLERS.length, 6);
+  const src = getPliqueAJourFragmentShaderSource();
+
+  assert.match(src, /uniform samplerCube reflectionTex;/);
+  assert.match(src, /textureCubeLodEXT/);
+  assert.match(src, /GL_OES_standard_derivatives/);
+  assert.match(src, /uniform sampler2D inkTex;/);
+  assert.match(src, /uniform sampler2D frontTex;/);
+  assert.match(src, /uniform sampler2D backTex;/);
+  assert.match(src, /uniform sampler2D dataTex;/);
+  assert.match(src, /uniform sampler2D glassTex;/);
+  assert.match(src, /uniform vec2 uvSpan;/);
+  assert.match(src, /uniform vec4 bodyParams;/);
+  assert.match(src, /uniform vec4 windowParams;/);
+  assert.match(src, /uniform vec4 clutch0;/);
+  assert.match(src, /uniform vec4 clutch3;/);
+  assert.match(src, /windowNormal/);
+  assert.match(src, /throughWindow/);
+  assert.match(src, /traceFrontRelief/);
+  assert.match(src, /traceBackRelief/);
+  assert.match(src, /rubberLight/);
+  assert.match(src, /uniform float backlightPower;/);
+  assert.match(src, /uniform float lampPosition;/);
+  assert.match(src, /mix\(srgbOut,\s*linearForResolve,\s*outputLinear\)/);
+  // Ensure badge-specific coordinates and Gothic curve formulas are not hardcoded in the generic shader
+  assert.doesNotMatch(src, /const float C1\s*=/);
+  assert.doesNotMatch(src, /normalEdge/);
+  assert.doesNotMatch(src, /smoothstep\(-235\.0/);
+
+  const plique = ENAMEL_PIN_CATEGORY.items.find((it) => it.id === "demo-enamel-badge-plique-a-jour");
+  assert.ok(plique, "ENAMEL_PIN_CATEGORY must include demo-enamel-badge-plique-a-jour");
+  assert.equal(plique.shaderStyle, "plique-a-jour");
+  assert.equal(plique.reflectionProbeUrl, undefined, "Plique-à-jour should reuse shared brooch studio probe");
+  assert.ok(
+    plique.pliqueConfig && plique.pliqueConfig.clutches?.length === 2,
+    "Plique-à-jour demo item must declare its generic pliqueConfig and back clutches"
+  );
+  assert.ok(
+    plique.pliqueInkTextureUrl &&
+      plique.pliqueFrontTextureUrl &&
+      plique.pliqueBackTextureUrl &&
+      plique.pliqueDataTextureUrl &&
+      plique.pliqueGlassTextureUrl,
+    "Plique-à-jour item must register all 5 lossless WebP data textures"
   );
 });

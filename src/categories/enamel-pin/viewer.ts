@@ -5,7 +5,12 @@ import type { ViewerRuntime } from "../../runtime/viewerTypes";
 import { assetUrl } from "../assetUrl";
 import type { CategoryViewerOptions } from "../types";
 import { createBroochMeshesFromBinary } from "./broochGeometry";
-import { createBroochMaterialSystem, type BroochMaterialController } from "./broochMaterial";
+import {
+  createBroochMaterialSystem,
+  loadUnpremultipliedBitmap,
+  type BroochMaterialController,
+  type PliqueDecodedBitmaps
+} from "./broochMaterial";
 import {
   ENAMEL_PIN_CAMERA_H,
   ENAMEL_PIN_CAMERA_V,
@@ -35,12 +40,27 @@ export async function createEnamelPinViewer(
       : []),
     ...(item.stampNormalTextureUrl
       ? [{ url: item.stampNormalTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "徽章背扣压印法线" }]
+      : []),
+    ...(item.pliqueInkTextureUrl
+      ? [{ url: item.pliqueInkTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅色浆贴图" }]
+      : []),
+    ...(item.pliqueFrontTextureUrl
+      ? [{ url: item.pliqueFrontTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅正面法线高度图" }]
+      : []),
+    ...(item.pliqueBackTextureUrl
+      ? [{ url: item.pliqueBackTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅背面法线深度图" }]
+      : []),
+    ...(item.pliqueDataTextureUrl
+      ? [{ url: item.pliqueDataTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅窗口距离场贴图" }]
+      : []),
+    ...(item.pliqueGlassTextureUrl
+      ? [{ url: item.pliqueGlassTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅玻璃曲率贴图" }]
       : [])
   ];
 
-  let broochController: BroochMaterialController | null = null;
+  const broochControllerRef: { current: BroochMaterialController | null } = { current: null };
 
-  return createCardBagViewer({
+  const runtime = await createCardBagViewer({
     canvas,
     item,
     renderDevicePixelRatio: options.renderDevicePixelRatio,
@@ -111,38 +131,98 @@ export async function createEnamelPinViewer(
     postProcessing: ENAMEL_PIN_POST_PROCESSING,
     imageTextureLimits,
     materials: null,
-    afterTuneMeshes: ({ scene, meshes, reflectionProbe, postProcessing }) => {
-      broochController = createBroochMaterialSystem({
-        scene,
-        textures: {
-          sandNormalUrl: resolveAssetUrl(sharedAssets.textures.broochSandNormalUrl),
-          sandSparkleUrl: resolveAssetUrl(sharedAssets.textures.broochSandSparkleUrl),
-          reliefTextureUrl: item.broochReliefTextureUrl
-            ? resolveAssetUrl(item.broochReliefTextureUrl)
-            : undefined,
-          enamelNormalTextureUrl: item.enamelNormalTextureUrl
-            ? resolveAssetUrl(item.enamelNormalTextureUrl)
-            : undefined,
-          stampNormalTextureUrl: item.stampNormalTextureUrl
-            ? resolveAssetUrl(item.stampNormalTextureUrl)
-            : undefined
-        },
-        reflectionProbe,
-        postProcessing,
-        shaderStyle: item.shaderStyle
-      });
-      broochController.bindMeshes(meshes);
+    afterTuneMeshes: async ({ scene, meshes, reflectionProbe, postProcessing }) => {
+      const pliqueInkUrl = item.pliqueInkTextureUrl ? resolveAssetUrl(item.pliqueInkTextureUrl) : undefined;
+      const pliqueFrontUrl = item.pliqueFrontTextureUrl ? resolveAssetUrl(item.pliqueFrontTextureUrl) : undefined;
+      const pliqueBackUrl = item.pliqueBackTextureUrl ? resolveAssetUrl(item.pliqueBackTextureUrl) : undefined;
+      const pliqueDataUrl = item.pliqueDataTextureUrl ? resolveAssetUrl(item.pliqueDataTextureUrl) : undefined;
+      const pliqueGlassUrl = item.pliqueGlassTextureUrl ? resolveAssetUrl(item.pliqueGlassTextureUrl) : undefined;
+
+      let pliqueBitmaps: PliqueDecodedBitmaps | undefined;
+      if (item.shaderStyle === "plique-a-jour") {
+        const [ink, front, back, data, glass] = await Promise.all([
+          pliqueInkUrl ? loadUnpremultipliedBitmap(pliqueInkUrl, options.signal) : Promise.resolve(undefined),
+          pliqueFrontUrl ? loadUnpremultipliedBitmap(pliqueFrontUrl, options.signal) : Promise.resolve(undefined),
+          pliqueBackUrl ? loadUnpremultipliedBitmap(pliqueBackUrl, options.signal) : Promise.resolve(undefined),
+          pliqueDataUrl ? loadUnpremultipliedBitmap(pliqueDataUrl, options.signal) : Promise.resolve(undefined),
+          pliqueGlassUrl ? loadUnpremultipliedBitmap(pliqueGlassUrl, options.signal) : Promise.resolve(undefined)
+        ]);
+        pliqueBitmaps = { ink, front, back, data, glass };
+      }
+
+      try {
+        options.signal?.throwIfAborted();
+        broochControllerRef.current = createBroochMaterialSystem({
+          scene,
+          textures: {
+            sandNormalUrl: resolveAssetUrl(sharedAssets.textures.broochSandNormalUrl),
+            sandSparkleUrl: resolveAssetUrl(sharedAssets.textures.broochSandSparkleUrl),
+            reliefTextureUrl: item.broochReliefTextureUrl
+              ? resolveAssetUrl(item.broochReliefTextureUrl)
+              : undefined,
+            enamelNormalTextureUrl: item.enamelNormalTextureUrl
+              ? resolveAssetUrl(item.enamelNormalTextureUrl)
+              : undefined,
+            stampNormalTextureUrl: item.stampNormalTextureUrl
+              ? resolveAssetUrl(item.stampNormalTextureUrl)
+              : undefined,
+            pliqueInkTextureUrl: pliqueInkUrl,
+            pliqueFrontTextureUrl: pliqueFrontUrl,
+            pliqueBackTextureUrl: pliqueBackUrl,
+            pliqueDataTextureUrl: pliqueDataUrl,
+            pliqueGlassTextureUrl: pliqueGlassUrl
+          },
+          pliqueBitmaps,
+          pliqueConfig: item.pliqueConfig,
+          reflectionProbe,
+          postProcessing,
+          shaderStyle: item.shaderStyle
+        });
+      } catch (error) {
+        pliqueBitmaps?.ink?.close();
+        pliqueBitmaps?.front?.close();
+        pliqueBitmaps?.back?.close();
+        pliqueBitmaps?.data?.close();
+        pliqueBitmaps?.glass?.close();
+        throw error;
+      }
+      broochControllerRef.current.bindMeshes(meshes);
 
       scene.onDisposeObservable.addOnce(() => {
-        broochController?.dispose();
-        broochController = null;
+        broochControllerRef.current?.dispose();
+        broochControllerRef.current = null;
       });
 
       return {
-        update(_elapsed, cameraPosition) {
-          broochController?.update(cameraPosition);
+        update(elapsed, cameraPosition) {
+          broochControllerRef.current?.update(cameraPosition, elapsed);
         }
       };
     }
   });
+
+  const controller = broochControllerRef.current;
+  if (
+    item.shaderStyle === "plique-a-jour" &&
+    controller?.setBacklightEnabled &&
+    controller.setBacklightIntensity &&
+    controller.getBacklightState
+  ) {
+    runtime.backlightControl = {
+      get enabled() {
+        return controller.getBacklightState?.().enabled ?? true;
+      },
+      get intensity() {
+        return controller.getBacklightState?.().intensity ?? 1;
+      },
+      setEnabled(enabled: boolean) {
+        controller.setBacklightEnabled?.(enabled);
+      },
+      setIntensity(intensity: number) {
+        controller.setBacklightIntensity?.(intensity);
+      }
+    };
+  }
+
+  return runtime;
 }

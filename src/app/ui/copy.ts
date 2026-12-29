@@ -23,6 +23,10 @@ const COPY_BY_LOCALE = {
     debugLabel: "Debug",
     layerLabel: "Effect Layer",
     effectTogglesLabel: "Effect Toggles",
+    backlightLabel: "Backlight",
+    backlightToggleAria: "Toggle Plique-à-jour backlight (L)",
+    backlightIntensityLabel: "Intensity",
+    backlightIntensityAria: "Adjust backlight intensity",
     switchLocaleLabel: "中文",
     switchLocaleAria: "Switch language to Chinese"
   },
@@ -44,6 +48,10 @@ const COPY_BY_LOCALE = {
     debugLabel: "调试",
     layerLabel: "效果分层",
     effectTogglesLabel: "效果开关",
+    backlightLabel: "背光",
+    backlightToggleAria: "开启或关闭空窗珐琅背光 (L)",
+    backlightIntensityLabel: "光源强度",
+    backlightIntensityAria: "调节背光强度",
     switchLocaleLabel: "EN",
     switchLocaleAria: "Switch language to English"
   },
@@ -64,6 +72,10 @@ const COPY_BY_LOCALE = {
     debugLabel: "デバッグ",
     layerLabel: "効果のレイヤー",
     effectTogglesLabel: "効果の切り替え",
+    backlightLabel: "バックライト",
+    backlightToggleAria: "プリカジュール七宝のバックライトを切り替える (L)",
+    backlightIntensityLabel: "光量",
+    backlightIntensityAria: "バックライトの強さを調整",
     switchLocaleLabel: "EN",
     switchLocaleAria: "英語に切り替える"
   }
@@ -72,6 +84,7 @@ const COPY_BY_LOCALE = {
 const CATEGORY_NAMES_EN: Record<GoodzCategory["id"], string> = {
   batchi: "Badges",
   enamel_pin: "Enamel Pins",
+  clear_card: "Clear Cards",
   instant_film: "Instant Film",
   acrylic: "Acrylic Charms",
   acrylic_stand: "Acrylic Standees",
@@ -102,12 +115,15 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-standee-lumia": "Lumia · Starlight Standee",
   "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee",
   "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch",
-  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge"
+  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge",
+  "demo-enamel-badge-plique-a-jour": "Plique-à-jour · Stained Glass Badge",
+  "demo-clear-card-moontide": "Moontide · Gold-Rim Clear Card"
 };
 
 const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
   batchi: "缶バッジ",
   enamel_pin: "ピンバッジ",
+  clear_card: "クリアカード",
   instant_film: "フォト風カード",
   acrylic: "アクリルチャーム",
   acrylic_stand: "アクリルスタンド",
@@ -138,7 +154,9 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "demo-standee-lumia": "ルミア・星空の少女",
   "demo-standee-hiyu": "ヒユ・桜の狐の少女",
   "demo-enamel-brooch-nmcn": "NMCN・青七宝ブローチ",
-  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G・エナメルピンバッジ"
+  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G・エナメルピンバッジ",
+  "demo-enamel-badge-plique-a-jour": "プリカジュール・ステンドグラス風バッジ",
+  "demo-clear-card-moontide": "汐・Moontide 金縁クリアカード"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {
