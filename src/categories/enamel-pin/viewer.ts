@@ -23,7 +23,20 @@ export async function createEnamelPinViewer(
   options: CategoryViewerOptions = {}
 ): Promise<ViewerRuntime> {
   const resolveAssetUrl = options.assetUrl ?? assetUrl;
-  const reflectionProbeUrl = resolveAssetUrl(sharedAssets.textures.reflectionProbeUrl);
+  const reflectionProbeUrl = resolveAssetUrl(
+    item.reflectionProbeUrl ?? sharedAssets.textures.reflectionProbeUrl
+  );
+  const imageTextureLimits = [
+    ...(item.broochReliefTextureUrl
+      ? [{ url: item.broochReliefTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "徽章浮雕/遮蔽贴图" }]
+      : []),
+    ...(item.enamelNormalTextureUrl
+      ? [{ url: item.enamelNormalTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "徽章烤漆法线贴图" }]
+      : []),
+    ...(item.stampNormalTextureUrl
+      ? [{ url: item.stampNormalTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "徽章背扣压印法线" }]
+      : [])
+  ];
 
   let broochController: BroochMaterialController | null = null;
 
@@ -47,6 +60,7 @@ export async function createEnamelPinViewer(
     centerImportedAsset: false,
     visualRootYawDegrees: 0,
     mobileFramingCentering: false,
+    engineAntialias: true,
     scene: ENAMEL_PIN_SCENE,
     cameraByOrientation: {
       vertical: ENAMEL_PIN_CAMERA_V,
@@ -95,9 +109,7 @@ export async function createEnamelPinViewer(
       }
     },
     postProcessing: ENAMEL_PIN_POST_PROCESSING,
-    imageTextureLimits: item.broochReliefTextureUrl
-      ? [{ url: item.broochReliefTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "胸针浮雕贴图" }]
-      : [],
+    imageTextureLimits,
     materials: null,
     afterTuneMeshes: ({ scene, meshes, reflectionProbe, postProcessing }) => {
       broochController = createBroochMaterialSystem({
@@ -107,10 +119,17 @@ export async function createEnamelPinViewer(
           sandSparkleUrl: resolveAssetUrl(sharedAssets.textures.broochSandSparkleUrl),
           reliefTextureUrl: item.broochReliefTextureUrl
             ? resolveAssetUrl(item.broochReliefTextureUrl)
+            : undefined,
+          enamelNormalTextureUrl: item.enamelNormalTextureUrl
+            ? resolveAssetUrl(item.enamelNormalTextureUrl)
+            : undefined,
+          stampNormalTextureUrl: item.stampNormalTextureUrl
+            ? resolveAssetUrl(item.stampNormalTextureUrl)
             : undefined
         },
         reflectionProbe,
-        postProcessing
+        postProcessing,
+        shaderStyle: item.shaderStyle
       });
       broochController.bindMeshes(meshes);
 

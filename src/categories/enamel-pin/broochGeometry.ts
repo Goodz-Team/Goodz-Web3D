@@ -137,9 +137,9 @@ function buildStaticPartMesh(
     normals[dst + 1] = bnz / nLen;
     normals[dst + 2] = bny / nLen;
 
-    // Encode material kind in uv2.x (omitting uv avoids unnecessary tangent computation)
+    // Encode material kind in uv2.x and optional part/item group in uv2.y (0 for legacy single-item meshes)
     uv2[i * 2] = rawVertices[src + 6] & 0xffff;
-    uv2[i * 2 + 1] = 0;
+    uv2[i * 2 + 1] = rawVertices[src + 7] & 0xffff;
   }
 
   const mesh = new Mesh(name, scene);

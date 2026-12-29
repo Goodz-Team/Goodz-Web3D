@@ -14,6 +14,11 @@ import {
   ENAMEL_BROOCH_SAMPLERS,
   getEnamelBroochFragmentShaderSource
 } from "./broochShaders.ts";
+import {
+  ENAMEL_BAKED_EDGE_SAMPLERS,
+  getBakedEnamelEdgeFragmentShaderSource
+} from "./bakedEnamelShaders.ts";
+import { ENAMEL_PIN_CATEGORY } from "./catalog.ts";
 import { buildItemFromCardDetail } from "../../embed/cardDetailItem.ts";
 
 function assertBabylonMeshWinding(mesh) {
@@ -200,4 +205,121 @@ test("Embed SDK maps brooch_mesh_url and brooch_relief_texture on enamel_pin car
   });
   assert.equal(item.broochMeshUrl, "./nmcn-brooch.bin");
   assert.equal(item.broochReliefTextureUrl, "./nmcn-brooch-relief.png");
+});
+
+test("Embed SDK maps baked-enamel-edge cardDetail fields onto enamel_pin unified pipeline", () => {
+  const item = buildItemFromCardDetail("enamel_pin", {
+    card: {
+      id: 209,
+      type: "enamel_pin",
+      name: "PEGATRON 5G",
+      base_img_ui: "./pegatron-5g-thumb.png",
+      main_texture: "./pegatron-5g-thumb.png",
+      base_3d_web: "./pegatron-5g.bin",
+      masking_ink_texture: "./pegatron-5g-shade.png",
+      normal_map_texture: "./pegatron-5g-normal.png",
+      normal_map_texture_back: "./pegatron-5g-stamp.png",
+      goodz_material: "baked-enamel-edge"
+    },
+    materials: null
+  });
+  assert.equal(item.broochMeshUrl, "./pegatron-5g.bin");
+  assert.equal(item.broochReliefTextureUrl, "./pegatron-5g-shade.png");
+  assert.equal(item.enamelNormalTextureUrl, "./pegatron-5g-normal.png");
+  assert.equal(item.stampNormalTextureUrl, "./pegatron-5g-stamp.png");
+  assert.equal(item.shaderStyle, "baked-enamel-edge");
+});
+
+test("PEGATRON 5G optimized single-part ENBP binary preserves all 6 materials, 4 clasp items, and outward winding", () => {
+  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/pegatron-5g.bin"));
+  const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+  const parsed = parseBroochMeshBinary(arrayBuffer);
+  assert.equal(parsed.parts.length, 1);
+  assert.equal(parsed.posScale, 12500);
+
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const meshes = buildBroochMeshesFromBuffer(scene, arrayBuffer);
+    assert.equal(meshes.length, 1);
+
+    const [mesh] = meshes;
+    const totalTris = (mesh.getIndices()?.length ?? 0) / 3;
+    assertBabylonMeshWinding(mesh);
+
+    const matIds = new Set();
+    const itemIds = new Set();
+    let reverseSatinPosZ = 0;
+    let onyxLacquerNegZ = 0;
+    let inlaidLettersNegZ = 0;
+    let brushedFrontNegZ = 0;
+
+    const uv2 = mesh.getVerticesData("uv2");
+    const nor = mesh.getVerticesData("normal");
+    assert.ok(uv2 && nor, "PEGATRON mesh must store material kind in uv2.x and item id in uv2.y");
+
+    for (let i = 0; i < uv2.length; i += 2) {
+      const vi = i / 2;
+      const kind = Math.round(uv2[i]);
+      const item = Math.round(uv2[i + 1]);
+      const nz = nor[vi * 3 + 2];
+      matIds.add(kind);
+      itemIds.add(item);
+      if (kind === 1 && nz > 0.9) reverseSatinPosZ += 1;
+      if (kind === 2 && nz < -0.5) onyxLacquerNegZ += 1;
+      if (kind === 3 && nz < -0.5) inlaidLettersNegZ += 1;
+      if (kind === 4 && nz < -0.9) brushedFrontNegZ += 1;
+    }
+
+    assert.ok(totalTris >= 90000 && totalTris <= 105000, `Expected optimized single-part ~98k triangles (lossless metal + normal-baked enamel), got ${totalTris}`);
+    for (const expectedKind of [0, 1, 2, 3, 4, 5]) {
+      assert.ok(matIds.has(expectedKind), `Expected material kind ${expectedKind} in PEGATRON 5G badge mesh`);
+    }
+    for (const expectedItem of [0, 1, 2, 3]) {
+      assert.ok(itemIds.has(expectedItem), `Expected part item ${expectedItem} (body/pin/wings/clutch)`);
+    }
+    assert.ok(reverseSatinPosZ > 200, `frosted satin backplate (kind 1) must face +Z, got ${reverseSatinPosZ}`);
+    assert.ok(onyxLacquerNegZ > 1500, `optimized onyx lacquer (kind 2) must face -Z, got ${onyxLacquerNegZ}`);
+    assert.ok(inlaidLettersNegZ > 1000, `recessed PEGATRON letters (kind 3) must face -Z, got ${inlaidLettersNegZ}`);
+    assert.ok(brushedFrontNegZ > 100, `brushed champagne front tablet (kind 4) must face -Z, got ${brushedFrontNegZ}`);
+
+    scene.dispose();
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("baked-enamel #edge shader and catalog use unified HDR samplerCube reflection probe + high-poly meniscus normal map", () => {
+  assert.equal(ENAMEL_BAKED_EDGE_SAMPLERS.length, 4);
+  const src = getBakedEnamelEdgeFragmentShaderSource();
+
+  assert.match(src, /uniform samplerCube reflectionTex;/);
+  assert.match(src, /textureCubeLodEXT/);
+  assert.match(src, /GL_OES_standard_derivatives/);
+  assert.match(src, /specAaRoughness/);
+  assert.match(src, /sampleReflectionProbe/);
+  assert.match(src, /uniform sampler2D shadeTex;/);
+  assert.match(src, /uniform sampler2D enamelNormalTex;/);
+  assert.match(src, /uniform sampler2D stampTex;/);
+  assert.doesNotMatch(src, /studioTex/);
+  assert.match(src, /smoothstep\(2\.0,\s*9\.0,\s*d\)/);
+  assert.match(src, /pow\(max\(c,\s*vec3\(0\.0\)\),\s*vec3\(1\.315\)\)/);
+  assert.match(src, /mix\(srgbOut,\s*linearForResolve,\s*outputLinear\)/);
+
+  const sceneSource = readFileSync(resolve("src/categories/enamel-pin/scene.ts"), "utf8");
+  assert.match(sceneSource, /msaaSamples:\s*4/);
+  assert.match(sceneSource, /fxaaEnabled:\s*true/);
+
+  assert.ok(
+    ENAMEL_PIN_CATEGORY.sharedAssets.textures.reflectionProbeUrl.includes("ReflectionProbe_BroochStudio.exr"),
+    "ENAMEL_PIN_CATEGORY must share ReflectionProbe_BroochStudio.exr across all enamel pin items"
+  );
+  const pegatron = ENAMEL_PIN_CATEGORY.items.find((it) => it.id === "demo-enamel-badge-pegatron-5g");
+  assert.ok(pegatron, "ENAMEL_PIN_CATEGORY must include demo-enamel-badge-pegatron-5g");
+  assert.equal(pegatron.shaderStyle, "baked-enamel-edge");
+  assert.equal(pegatron.reflectionProbeUrl, undefined, "PEGATRON 5G should reuse shared brooch studio probe");
+  assert.ok(
+    pegatron.broochReliefTextureUrl && pegatron.enamelNormalTextureUrl && pegatron.stampNormalTextureUrl,
+    "PEGATRON 5G item must register unified relief/enamelNormal/stampNormal texture URLs"
+  );
 });

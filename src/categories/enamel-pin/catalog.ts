@@ -4,6 +4,7 @@ import type { EnamelPinCategory } from "./types";
 export type {
   EnamelPinCategory,
   EnamelPinItem,
+  EnamelPinShaderStyle,
   EnamelPinSharedAssets
 } from "./types";
 
@@ -28,6 +29,17 @@ export const ENAMEL_PIN_CATEGORY: EnamelPinCategory = {
       thumbnailUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/nmcn-brooch-thumb.png`),
       broochMeshUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/nmcn-brooch.bin`),
       broochReliefTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/nmcn-brooch-relief.png`)
+    },
+    {
+      id: "demo-enamel-badge-pegatron-5g",
+      name: "PEGATRON 5G · 烤漆金属徽章",
+      code: "ENM-PEGATRON-5G",
+      thumbnailUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-thumb.png`),
+      broochMeshUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g.bin`),
+      broochReliefTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-shade.png`),
+      enamelNormalTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-normal.png`),
+      stampNormalTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-stamp.png`),
+      shaderStyle: "baked-enamel-edge"
     }
   ]
 };

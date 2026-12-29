@@ -163,6 +163,8 @@ export type CardBagPostProcessingOptions = {
   bloomAlphaMask?: boolean;
   bloom?: CardBagPostProcessingBloomOverrides;
   liftGammaGain?: CardBagPostProcessingLiftGammaGainOverrides;
+  msaaSamples?: number;
+  fxaaEnabled?: boolean;
 };
 
 type CardBagViewerMaterialRuntimeKey =
@@ -598,7 +600,9 @@ export async function createCardBagViewer({
         lensDirtScale: UNITY_SCALE.lensDirtScale,
         bloomAlphaMask: postProcessing?.bloomAlphaMask ?? true,
         bloom: postProcessing?.bloom,
-        liftGammaGain: postProcessing?.liftGammaGain
+        liftGammaGain: postProcessing?.liftGammaGain,
+        msaaSamples: postProcessing?.msaaSamples,
+        fxaaEnabled: postProcessing?.fxaaEnabled
       });
       unityPostRuntime = {
         active: true,
@@ -608,7 +612,8 @@ export async function createCardBagViewer({
       writeDebugLog("info", debugEvent(debugPrefix, "unity.postProcessing.apply.done"), {
         bloom: UNITY_POST.bloom.active,
         liftGammaGain: UNITY_POST.liftGammaGain.active,
-        msaaSamples: UNITY_POST.msaaSamples
+        msaaSamples: postProcessing?.msaaSamples ?? UNITY_POST.msaaSamples,
+        fxaaEnabled: Boolean(postProcessing?.fxaaEnabled)
       });
       writeLoadingTimelineMark("loading.runtime.postProcessing.done", loadingTimeline, {
         durationMs: loadingDurationSince(postProcessingStartedAt),
@@ -624,7 +629,10 @@ export async function createCardBagViewer({
     }
   } else {
     try {
-      applyUnityLinearResolve(scene, camera, engine);
+      applyUnityLinearResolve(scene, camera, engine, {
+        msaaSamples: postProcessing?.msaaSamples,
+        fxaaEnabled: postProcessing?.fxaaEnabled
+      });
       unityPostRuntime = {
         active: false,
         linearOutputActive: true,

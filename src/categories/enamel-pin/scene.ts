@@ -91,6 +91,8 @@ export const ENAMEL_PIN_SHADOWS = {
 
 export const ENAMEL_PIN_POST_PROCESSING = {
   bloomAlphaMask: false,
+  msaaSamples: 4,
+  fxaaEnabled: true,
   bloom: {
     threshold: 1.68,
     intensity: 0.42,

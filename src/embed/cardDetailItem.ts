@@ -71,10 +71,14 @@ export function buildItemFromCardDetail(
       } as GoodzItem;
 
     case "enamel_pin": {
+      const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
       return {
         ...base,
         broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
-        ...(card.brooch_relief_texture ? { broochReliefTextureUrl: card.brooch_relief_texture } : {})
+        ...(reliefUrl ? { broochReliefTextureUrl: reliefUrl } : {}),
+        ...(card.normal_map_texture ? { enamelNormalTextureUrl: card.normal_map_texture } : {}),
+        ...(card.normal_map_texture_back ? { stampNormalTextureUrl: card.normal_map_texture_back } : {}),
+        ...(card.goodz_material === "baked-enamel-edge" ? { shaderStyle: "baked-enamel-edge" } : {})
       } as GoodzItem;
     }
 

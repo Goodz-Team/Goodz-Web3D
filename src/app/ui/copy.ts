@@ -81,7 +81,8 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-terrarium-holo": "Sakura Terrarium · Holo Card",
   "demo-standee-lumia": "Lumia · Starlight Standee",
   "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee",
-  "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch"
+  "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch",
+  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {
