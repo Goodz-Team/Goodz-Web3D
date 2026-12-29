@@ -101,8 +101,8 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-terrarium-holo": "Sakura Terrarium · Holo Card",
   "demo-standee-lumia": "Lumia · Starlight Standee",
   "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee",
-  "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch",
-  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge"
+  "demo-enamel-brooch-moon-tides": "Moon Tides · Blue Enamel Brooch",
+  "demo-enamel-badge-yuzu-tanuki": "Yuzu Tanuki · Baked Enamel Badge"
 };
 
 const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
@@ -137,8 +137,8 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "demo-terrarium-holo": "桜のテラリウム・ホログラム",
   "demo-standee-lumia": "ルミア・星空の少女",
   "demo-standee-hiyu": "ヒユ・桜の狐の少女",
-  "demo-enamel-brooch-nmcn": "NMCN・青七宝ブローチ",
-  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G・エナメルピンバッジ"
+  "demo-enamel-brooch-moon-tides": "星月の軌跡・青七宝ブローチ",
+  "demo-enamel-badge-yuzu-tanuki": "ゆず湯のたぬき・エナメルピンバッジ"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {
