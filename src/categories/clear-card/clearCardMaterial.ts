@@ -18,21 +18,29 @@ import {
   CLEAR_CARD_SAMPLERS,
   CLEAR_CARD_SHADER_NAME,
   CLEAR_CARD_UNIFORMS,
+  encodeBackdropPreset,
+  encodeEdgeMetalMode,
   registerClearCardShader,
   resolveClearCardConfig
 } from "./clearCardShaders";
-import type { ClearCardConfig } from "./types";
+import type { ClearCardBackdropPreset, ClearCardConfig } from "./types";
 
 export type ClearCardDecodedBitmaps = {
   mould?: ImageBitmap;
   figure?: ImageBitmap;
+  backFigure?: ImageBitmap;
   pool?: ImageBitmap;
+  effectMask?: ImageBitmap;
+  tintMap?: ImageBitmap;
 };
 
 export type ClearCardTextureUrls = {
-  mouldTextureUrl: string;
+  mouldTextureUrl?: string;
   figureTextureUrl: string;
+  backFigureTextureUrl?: string;
   causticPoolUrl: string;
+  effectMaskTextureUrl?: string;
+  tintMapTextureUrl?: string;
 };
 
 export type ClearCardMaterialSystemOptions = {
@@ -43,11 +51,15 @@ export type ClearCardMaterialSystemOptions = {
   config?: ClearCardConfig;
   postProcessing: UnityPostRuntimeState;
   transparentBackground?: boolean;
+  /** True when the viewer loaded an external GLB/OBJ mesh rather than the procedural rounded slab. */
+  isExternalModel?: boolean;
 };
 
 export type ClearCardMaterialController = {
   bindMeshes(meshes: readonly AbstractMesh[]): void;
   update(cameraPosition: Vector3, elapsed?: number): void;
+  setBackdropPreset(preset: ClearCardBackdropPreset): void;
+  getBackdropPreset(): ClearCardBackdropPreset;
   dispose(): void;
 };
 
@@ -109,10 +121,25 @@ function createBackdropQuadMesh(scene: Scene): Mesh {
 export function createClearCardMaterialSystem(
   options: ClearCardMaterialSystemOptions
 ): ClearCardMaterialController {
-  const { scene, engine, textures, bitmaps, config, postProcessing, transparentBackground = false } = options;
+  const {
+    scene,
+    engine,
+    textures,
+    bitmaps,
+    config,
+    postProcessing,
+    transparentBackground = false,
+    isExternalModel = false
+  } = options;
 
   registerClearCardShader();
-  const cfg = resolveClearCardConfig(config);
+  const hasMould = Boolean(textures.mouldTextureUrl);
+  const hasBackFigure = Boolean(textures.backFigureTextureUrl);
+  const hasEffectMask = Boolean(textures.effectMaskTextureUrl);
+  const hasTintMap = Boolean(textures.tintMapTextureUrl);
+
+  const cfg = resolveClearCardConfig(config, { hasBackFigure, hasMould });
+  const useAnalyticalSlab = !isExternalModel && !cfg.hasCustomSilhouette;
 
   const fallbackBlack = createUnityDefaultBlackTexture(scene);
   const mouldTex = textures.mouldTextureUrl
@@ -133,6 +160,15 @@ export function createClearCardMaterialSystem(
         bitmaps?.figure
       )
     : null;
+  const backFigureTex = textures.backFigureTextureUrl
+    ? createClearCardTexture(
+        scene,
+        textures.backFigureTextureUrl,
+        "clear-card-back-figure",
+        Texture.CLAMP_ADDRESSMODE,
+        bitmaps?.backFigure
+      )
+    : null;
   const poolTex = textures.causticPoolUrl
     ? createClearCardTexture(
         scene,
@@ -140,6 +176,24 @@ export function createClearCardMaterialSystem(
         "clear-card-caustic-pool",
         Texture.WRAP_ADDRESSMODE,
         bitmaps?.pool
+      )
+    : null;
+  const effectMaskTex = textures.effectMaskTextureUrl
+    ? createClearCardTexture(
+        scene,
+        textures.effectMaskTextureUrl,
+        "clear-card-effect-mask",
+        Texture.CLAMP_ADDRESSMODE,
+        bitmaps?.effectMask
+      )
+    : null;
+  const tintMapTex = textures.tintMapTextureUrl
+    ? createClearCardTexture(
+        scene,
+        textures.tintMapTextureUrl,
+        "clear-card-tint-map",
+        Texture.CLAMP_ADDRESSMODE,
+        bitmaps?.tintMap
       )
     : null;
 
@@ -172,7 +226,10 @@ export function createClearCardMaterialSystem(
 
   material.setTexture("mouldTex", mouldTex ?? fallbackBlack);
   material.setTexture("figureTex", figureTex ?? fallbackBlack);
+  material.setTexture("backFigureTex", backFigureTex ?? figureTex ?? fallbackBlack);
   material.setTexture("poolTex", poolTex ?? fallbackBlack);
+  material.setTexture("effectMaskTex", effectMaskTex ?? fallbackBlack);
+  material.setTexture("tintMapTex", tintMapTex ?? fallbackBlack);
 
   material.setFloat("cardScale", CLEAR_CARD_UNIT_SCALE);
   material.setFloat("elapsed", 0);
@@ -189,8 +246,30 @@ export function createClearCardMaterialSystem(
     new Vector4(cfg.bevelWidth, cfg.ior, cfg.frontParallaxDepth, cfg.backParallaxDepth)
   );
   material.setVector4(
+    "featureFlags",
+    new Vector4(
+      hasMould ? 1 : 0,
+      hasEffectMask ? 1 : 0,
+      hasTintMap ? 1 : 0,
+      useAnalyticalSlab ? 1 : 0
+    )
+  );
+  material.setVector4(
+    "printParams",
+    new Vector4(
+      cfg.printMode === "double-sided" ? 1 : 0,
+      cfg.printBackingOpacity,
+      encodeEdgeMetalMode(cfg.edgeMetalMode),
+      cfg.causticStrength
+    )
+  );
+  material.setVector4(
     "artRect",
     new Vector4(cfg.artRect[0], cfg.artRect[1], cfg.artRect[2], cfg.artRect[3])
+  );
+  material.setVector4(
+    "backArtRect",
+    new Vector4(cfg.backArtRect[0], cfg.backArtRect[1], cfg.backArtRect[2], cfg.backArtRect[3])
   );
   material.setVector3("tintColor", new Vector3(cfg.tintColor[0], cfg.tintColor[1], cfg.tintColor[2]));
   material.setVector3(
@@ -209,6 +288,24 @@ export function createClearCardMaterialSystem(
       cfg.wireGoldEnabled ? 1 : 0,
       cfg.holoSparkleEnabled ? 1 : 0
     )
+  );
+
+  const pal = cfg.metalPalette;
+  material.setVector3("alloyStop0", new Vector3(pal.stops[0][0], pal.stops[0][1], pal.stops[0][2]));
+  material.setVector3("alloyStop1", new Vector3(pal.stops[1][0], pal.stops[1][1], pal.stops[1][2]));
+  material.setVector3("alloyStop2", new Vector3(pal.stops[2][0], pal.stops[2][1], pal.stops[2][2]));
+  material.setVector3("alloyStop3", new Vector3(pal.stops[3][0], pal.stops[3][1], pal.stops[3][2]));
+  material.setVector3(
+    "alloyFlakeTint",
+    new Vector3(pal.flakeTint[0], pal.flakeTint[1], pal.flakeTint[2])
+  );
+  material.setVector3(
+    "glintColor",
+    new Vector3(pal.glintColor[0], pal.glintColor[1], pal.glintColor[2])
+  );
+  material.setVector4(
+    "holoParams",
+    new Vector4(pal.holoStrength, cfg.holoSparkleDensity, cfg.holoSparkleIntensity, 0)
   );
 
   const p0 = cfg.protectRegions[0];
@@ -240,7 +337,9 @@ export function createClearCardMaterialSystem(
 
   material.setVector3("lightDir", new Vector3(-1.076, 0.197, 1.0));
 
+  let activeBackdropPreset: ClearCardBackdropPreset = cfg.backdropPreset;
   const viewportVec = new Vector2(1, 1);
+  const backdropParamsVec = new Vector4(0, cfg.backdropPatternStrength, cfg.backdropPatternScale, 0);
 
   const syncUniforms = (cameraPosition: Vector3, elapsed = 0) => {
     const rw = Math.max(1, engine.getRenderWidth());
@@ -248,17 +347,27 @@ export function createClearCardMaterialSystem(
     viewportVec.set(rw, rh);
 
     const linearOut = postProcessing.linearOutputActive ? 1 : 0;
-    // Automatically hide studio backdrop in transparent embed mode or transparent screenshot captures.
-    const showBackdrop = !transparentBackground && scene.clearColor.a > 0.5;
+    const effectivePreset: ClearCardBackdropPreset =
+      transparentBackground || scene.clearColor.a <= 0.5 ? "transparent" : activeBackdropPreset;
+    const showBackdrop = effectivePreset !== "transparent";
+    backdropParamsVec.set(
+      encodeBackdropPreset(effectivePreset),
+      cfg.backdropPatternStrength,
+      cfg.backdropPatternScale,
+      0
+    );
+
     backdropMesh.isVisible = showBackdrop;
     backdropMaterial.setVector2("viewportRes", viewportVec);
     backdropMaterial.setFloat("outputLinear", linearOut);
+    backdropMaterial.setVector4("backdropParams", backdropParamsVec);
 
     material.setVector3("cameraPosition", cameraPosition);
     material.setFloat("elapsed", elapsed);
     material.setFloat("outputLinear", linearOut);
     material.setFloat("useBackdrop", showBackdrop ? 1 : 0);
     material.setVector2("viewportRes", viewportVec);
+    material.setVector4("backdropParams", backdropParamsVec);
   };
 
   syncUniforms(Vector3.Zero(), 0);
@@ -274,17 +383,29 @@ export function createClearCardMaterialSystem(
     update(cameraPosition, elapsed) {
       syncUniforms(cameraPosition, elapsed);
     },
+    setBackdropPreset(preset) {
+      activeBackdropPreset = preset;
+    },
+    getBackdropPreset() {
+      return activeBackdropPreset;
+    },
     dispose() {
       backdropMesh.dispose();
       backdropMaterial.dispose(true, false);
       material.dispose(true, false);
       mouldTex?.dispose();
       figureTex?.dispose();
+      backFigureTex?.dispose();
       poolTex?.dispose();
+      effectMaskTex?.dispose();
+      tintMapTex?.dispose();
       fallbackBlack.dispose();
       bitmaps?.mould?.close();
       bitmaps?.figure?.close();
+      bitmaps?.backFigure?.close();
       bitmaps?.pool?.close();
+      bitmaps?.effectMask?.close();
+      bitmaps?.tintMap?.close();
     }
   };
 }

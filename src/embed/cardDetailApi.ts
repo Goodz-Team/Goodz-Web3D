@@ -7,7 +7,7 @@
  */
 
 import type { ClearCardConfig } from "../categories/clear-card/types";
-import type { PliqueAJourConfig } from "../categories/enamel-pin/types";
+import type { IceRabbitConfig, PliqueAJourConfig } from "../categories/enamel-pin/types";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
 export type CardMaterialCollection = {
@@ -61,11 +61,17 @@ export type CardDetail = {
   brooch_relief_texture?: string | null;
   /** Optional generic Plique-à-jour geometry/optical/clutch configuration for `goodz_material: "plique-a-jour"`. */
   plique_config?: PliqueAJourConfig | null;
+  /** Optional Ice Rabbit keychain geometry/optical configuration for `goodz_material: "ice-rabbit-enamel"`. */
+  ice_rabbit_config?: IceRabbitConfig | null;
   /** Optional 3-channel clear-card relief/mould atlas URL (falls back to `masking_ink_texture`). */
   clear_card_mould_texture?: string | null;
+  /** Optional explicit craft mask RGB URL (R=foil/wire, G=holo sparkle, B=frosted resin; falls back to `hot_stamping_texture`). */
+  clear_card_effect_mask?: string | null;
+  /** Optional multi-color stained-resin RGBA transmission map URL (falls back to `coating_texture`). */
+  clear_card_tint_map?: string | null;
   /** Optional seamless caustic pool texture URL overriding the shared clear-card caustic texture. */
   clear_card_caustic_texture?: string | null;
-  /** Optional generic clear-card slab/optics/art/tint/glint configuration for `type: "clear_card"`. */
+  /** Optional generic clear-card geometry/alloy/craft/optics/backdrop configuration for `type: "clear_card"`. */
   clear_card_config?: ClearCardConfig | null;
 };
 

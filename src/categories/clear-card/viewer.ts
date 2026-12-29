@@ -34,15 +34,34 @@ export async function createClearCardViewer(
   const causticPoolUrl = resolveAssetUrl(
     item.causticPoolUrl ?? sharedAssets.textures.causticPoolUrl
   );
-  const mouldTextureUrl = resolveAssetUrl(item.mouldTextureUrl);
+  const modelUrl = item.modelUrl ? resolveAssetUrl(item.modelUrl) : undefined;
+  const mouldTextureUrl = item.mouldTextureUrl ? resolveAssetUrl(item.mouldTextureUrl) : undefined;
   const figureTextureUrl = resolveAssetUrl(item.figureTextureUrl);
+  const backFigureTextureUrl = item.backFigureTextureUrl
+    ? resolveAssetUrl(item.backFigureTextureUrl)
+    : undefined;
+  const effectMaskTextureUrl = item.effectMaskTextureUrl
+    ? resolveAssetUrl(item.effectMaskTextureUrl)
+    : undefined;
+  const tintMapTextureUrl = item.tintMapTextureUrl
+    ? resolveAssetUrl(item.tintMapTextureUrl)
+    : undefined;
 
   const imageTextureLimits = [
     ...(mouldTextureUrl
-      ? [{ url: mouldTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "透卡浮雕金边遮罩图" }]
+      ? [{ url: mouldTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "透卡浮雕金属遮罩图" }]
       : []),
     ...(figureTextureUrl
-      ? [{ url: figureTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "透卡插画主体图" }]
+      ? [{ url: figureTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "透卡正面插画图" }]
+      : []),
+    ...(backFigureTextureUrl
+      ? [{ url: backFigureTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "透卡背面插画图" }]
+      : []),
+    ...(effectMaskTextureUrl
+      ? [{ url: effectMaskTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "透卡工艺遮罩图" }]
+      : []),
+    ...(tintMapTextureUrl
+      ? [{ url: tintMapTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "透卡彩透染色图" }]
       : []),
     ...(causticPoolUrl
       ? [{ url: causticPoolUrl, maxEdge: DEFAULT_IMAGE_MAX_EDGE, label: "透卡水波焦散贴图" }]
@@ -71,8 +90,12 @@ export async function createClearCardViewer(
     objectRootName: "clear-card-root",
     visualRootName: "clear-card-visual-root",
     assetRootName: "clear-card-asset-root",
-    createProceduralMeshes: (scene) => [createClearCardMesh(scene, item.clearCardConfig)],
-    centerImportedAsset: false,
+    ...(modelUrl
+      ? { modelUrl, centerImportedAsset: true }
+      : {
+          createProceduralMeshes: (scene) => [createClearCardMesh(scene, item.clearCardConfig)],
+          centerImportedAsset: false
+        }),
     visualRootYawDegrees: 0,
     mobileFramingCentering: false,
     engineAntialias: true,
@@ -119,12 +142,26 @@ export async function createClearCardViewer(
     imageTextureLimits,
     materials: null,
     afterTuneMeshes: async ({ scene, engine, meshes, postProcessing }) => {
-      const [mould, figure, pool] = await Promise.all([
+      const [mould, figure, backFigure, pool, effectMask, tintMap] = await Promise.all([
         mouldTextureUrl ? loadClearCardBitmap(mouldTextureUrl, options.signal) : Promise.resolve(undefined),
         figureTextureUrl ? loadClearCardBitmap(figureTextureUrl, options.signal) : Promise.resolve(undefined),
-        causticPoolUrl ? loadClearCardBitmap(causticPoolUrl, options.signal) : Promise.resolve(undefined)
+        backFigureTextureUrl
+          ? loadClearCardBitmap(backFigureTextureUrl, options.signal)
+          : Promise.resolve(undefined),
+        causticPoolUrl ? loadClearCardBitmap(causticPoolUrl, options.signal) : Promise.resolve(undefined),
+        effectMaskTextureUrl
+          ? loadClearCardBitmap(effectMaskTextureUrl, options.signal)
+          : Promise.resolve(undefined),
+        tintMapTextureUrl ? loadClearCardBitmap(tintMapTextureUrl, options.signal) : Promise.resolve(undefined)
       ]);
-      const bitmaps: ClearCardDecodedBitmaps = { mould, figure, pool };
+      const bitmaps: ClearCardDecodedBitmaps = {
+        mould,
+        figure,
+        backFigure,
+        pool,
+        effectMask,
+        tintMap
+      };
 
       try {
         options.signal?.throwIfAborted();
@@ -134,17 +171,24 @@ export async function createClearCardViewer(
           textures: {
             mouldTextureUrl,
             figureTextureUrl,
-            causticPoolUrl
+            backFigureTextureUrl,
+            causticPoolUrl,
+            effectMaskTextureUrl,
+            tintMapTextureUrl
           },
           bitmaps,
           config: item.clearCardConfig,
           postProcessing,
-          transparentBackground: options.transparentBackground
+          transparentBackground: options.transparentBackground,
+          isExternalModel: Boolean(modelUrl)
         });
       } catch (error) {
         bitmaps.mould?.close();
         bitmaps.figure?.close();
+        bitmaps.backFigure?.close();
         bitmaps.pool?.close();
+        bitmaps.effectMask?.close();
+        bitmaps.tintMap?.close();
         throw error;
       }
 

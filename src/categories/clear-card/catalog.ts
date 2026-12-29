@@ -2,11 +2,17 @@ import { assetUrl } from "../assetUrl";
 import type { ClearCardCategory } from "./types";
 
 export type {
+  ClearCardBackdropPreset,
   ClearCardCategory,
   ClearCardConfig,
+  ClearCardEdgeMetalMode,
   ClearCardGlintSpec,
   ClearCardItem,
+  ClearCardMetalPalette,
+  ClearCardMetalPreset,
+  ClearCardPrintMode,
   ClearCardProtectRegion,
+  ClearCardRgb,
   ClearCardSharedAssets
 } from "./types";
 

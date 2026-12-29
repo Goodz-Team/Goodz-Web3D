@@ -9,17 +9,22 @@ import {
   CLEAR_CARD_MESH_NAME,
   CLEAR_CARD_UNIT_SCALE,
   createClearCardMesh,
-  resolveClearCardGeometry
+  resolveClearCardGeometry,
+  triangulatePolygon2D
 } from "./clearCardGeometry.ts";
 import {
+  CLEAR_CARD_METAL_PRESETS,
   CLEAR_CARD_SAMPLERS,
+  encodeBackdropPreset,
+  encodeEdgeMetalMode,
   getClearCardBackdropFragmentShaderSource,
   getClearCardFragmentShaderSource,
-  resolveClearCardConfig
+  resolveClearCardConfig,
+  resolveClearCardMetalPalette
 } from "./clearCardShaders.ts";
 import { buildItemFromCardDetail, mapCardTypeToCategoryId } from "../../embed/cardDetailItem.ts";
 
-function assertBabylonMeshWinding(mesh) {
+function assertBabylonMeshWinding(mesh, minTriangles = 200) {
   const pos = mesh.getVerticesData("position");
   const nor = mesh.getVerticesData("normal");
   const idx = mesh.getIndices();
@@ -52,7 +57,7 @@ function assertBabylonMeshWinding(mesh) {
       inverted += 1;
     }
   }
-  assert.ok(checked > 200, `${mesh.name} should have non-degenerate triangles`);
+  assert.ok(checked >= minTriangles, `${mesh.name} should have at least ${minTriangles} non-degenerate triangles, got ${checked}`);
   assert.equal(inverted, 0, `${mesh.name} has ${inverted}/${checked} inverted triangles`);
 }
 
@@ -132,21 +137,78 @@ test("procedural clear-card slab mesh is a watertight 1:2.4 rounded-rect manifol
   }
 });
 
-test("clear-card resin shader preserves refraction, cast-gold flakes, wire gilding, holo sparkles, caustics, and linear output", () => {
-  assert.equal(CLEAR_CARD_SAMPLERS.length, 3);
+test("arbitrary concave die-cut silhouette polygon builds a watertight 3D beveled manifold mesh regardless of input winding", () => {
+  // Concave ticket-notched arch silhouette (given deliberately in CW order to verify auto-CCW normalization)
+  const concaveTicketCW = [
+    [0, 1.05],
+    [0.45, 0.92],
+    [0.52, 0.55],
+    [0.52, 0.12],
+    [0.40, 0.0], // concave right ticket notch
+    [0.52, -0.12],
+    [0.52, -0.98],
+    [-0.52, -0.98],
+    [-0.52, -0.12],
+    [-0.40, 0.0], // concave left ticket notch
+    [-0.52, 0.12],
+    [-0.52, 0.55],
+    [-0.45, 0.92]
+  ];
+
+  // Verify ear-clipping triangle count = N - 2
+  const ccwPts = [...concaveTicketCW].reverse().map(([x, y]) => ({ x, y }));
+  const tris = triangulatePolygon2D(ccwPts);
+  assert.equal(tris.length, (concaveTicketCW.length - 2) * 3);
+
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const mesh = createClearCardMesh(scene, {
+      silhouettePoints: concaveTicketCW,
+      halfThickness: 0.018,
+      bevelWidth: 0.005
+    });
+    assert.equal(mesh.metadata?.clearCardCustomSilhouette, true);
+    assertBabylonMeshWinding(mesh, 80);
+    assertWatertightManifold(mesh);
+
+    const bounds = mesh.getBoundingInfo().boundingBox;
+    assert.ok(Math.abs(bounds.maximum.x - 0.52 * CLEAR_CARD_UNIT_SCALE) < 1e-4);
+    assert.ok(Math.abs(bounds.maximum.y - 1.05 * CLEAR_CARD_UNIT_SCALE) < 1e-4);
+    assert.ok(Math.abs(bounds.maximum.z - 0.018 * CLEAR_CARD_UNIT_SCALE) < 1e-4);
+
+    scene.dispose();
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("generic clear-card resin shader supports all 6 samplers, alloys, craft masks, double-sided print, and backdrops", () => {
+  assert.equal(CLEAR_CARD_SAMPLERS.length, 6);
   const src = getClearCardFragmentShaderSource();
 
   assert.match(src, /GL_EXT_shader_texture_lod/);
   assert.match(src, /GL_OES_standard_derivatives/);
-  assert.match(src, /uniform sampler2D mouldTex;/);
-  assert.match(src, /uniform sampler2D figureTex;/);
-  assert.match(src, /uniform sampler2D poolTex;/);
+  for (const sampler of CLEAR_CARD_SAMPLERS) {
+    assert.match(src, new RegExp(`uniform sampler2D ${sampler};`), `Missing sampler ${sampler}`);
+  }
+  assert.match(src, /uniform vec4 featureFlags;/);
+  assert.match(src, /uniform vec4 printParams;/);
+  assert.match(src, /uniform vec4 backdropParams;/);
+  assert.match(src, /uniform vec3 alloyStop0;/);
+  assert.match(src, /uniform vec3 alloyStop3;/);
+  assert.match(src, /uniform vec4 holoParams;/);
   assert.match(src, /sdRoundedCard/);
   assert.match(src, /refract\(-eye/);
-  assert.match(src, /shadeGold/);
+  assert.match(src, /sampleFrontArt/);
+  assert.match(src, /sampleBackArt/);
+  assert.match(src, /sampleEffectMask/);
+  assert.match(src, /shadeMetal/);
+  assert.match(src, /evalGoldFlakeSample/);
   assert.match(src, /flakes\(/);
   assert.match(src, /wiresAt\(/);
   assert.match(src, /evalGlint\(/);
+  assert.match(src, /clearSide/);
   assert.match(src, /studioBackdrop\(/);
   assert.match(src, /uniform float useBackdrop;/);
   assert.match(src, /mix\(linearToSrgb\(finalLin\),\s*finalLin,\s*outputLinear\)/);
@@ -154,11 +216,52 @@ test("clear-card resin shader preserves refraction, cast-gold flakes, wire gildi
   const backdropSrc = getClearCardBackdropFragmentShaderSource();
   assert.match(backdropSrc, /studioBackdrop\(/);
   assert.match(backdropSrc, /screenGround\(/);
+  assert.match(backdropSrc, /uniform vec4 backdropParams;/);
   assert.match(backdropSrc, /mix\(srgb,\s*lin,\s*outputLinear\)/);
 
   const sceneSource = readFileSync(resolve("src/categories/clear-card/scene.ts"), "utf8");
   assert.match(sceneSource, /msaaSamples:\s*4/);
   assert.match(sceneSource, /fxaaEnabled:\s*false/);
+});
+
+test("metallic alloy presets, backdrop/edge encoders, and frameless/double-sided config resolution work generically", () => {
+  for (const preset of ["gold", "silver", "rose-gold", "champagne", "gunmetal", "holo-silver"]) {
+    const pal = resolveClearCardMetalPalette(preset);
+    assert.equal(pal.stops.length, 4);
+    assert.equal(pal.flakeTint.length, 3);
+    assert.equal(pal.glintColor.length, 3);
+  }
+  assert.ok(CLEAR_CARD_METAL_PRESETS["holo-silver"].holoStrength > 0.5);
+  assert.equal(CLEAR_CARD_METAL_PRESETS.gold.holoStrength, 0);
+
+  const customPalette = resolveClearCardMetalPalette("gold", {
+    stops: [
+      [0.1, 0.2, 0.3],
+      [0.4, 0.5, 0.6],
+      [0.7, 0.8, 0.9],
+      [1.1, 1.2, 1.3]
+    ],
+    holoStrength: 0.45
+  });
+  assert.deepEqual(customPalette.stops[1], [0.4, 0.5, 0.6]);
+  assert.equal(customPalette.holoStrength, 0.45);
+  assert.deepEqual(customPalette.glintColor, [0.7, 0.8, 0.9]);
+
+  // Frameless clear card defaults artRect to full slab bounds; double-sided auto-activates when back art exists.
+  const framelessDouble = resolveClearCardConfig(
+    { halfWidth: 0.6, halfHeight: 0.85, metalPreset: "silver", edgeMetalMode: "clear" },
+    { hasMould: false, hasBackFigure: true }
+  );
+  assert.deepEqual(framelessDouble.artRect, [0, 0, 1.2, 1.7]);
+  assert.deepEqual(framelessDouble.backArtRect, [0, 0, 1.2, 1.7]);
+  assert.equal(framelessDouble.printMode, "double-sided");
+  assert.equal(framelessDouble.metalPreset, "silver");
+  assert.equal(encodeEdgeMetalMode(framelessDouble.edgeMetalMode), 2);
+
+  assert.equal(encodeBackdropPreset("patterned-studio"), 0);
+  assert.equal(encodeBackdropPreset("matte-studio"), 1);
+  assert.equal(encodeBackdropPreset("dark-studio"), 2);
+  assert.equal(encodeBackdropPreset("transparent"), 3);
 });
 
 test("clear-card category is registered in catalog with valid Moontide demo assets", () => {
@@ -180,35 +283,54 @@ test("clear-card category is registered in catalog with valid Moontide demo asse
   }
 });
 
-test("Embed SDK maps clear_card cardDetail fields and custom clear_card_config cleanly", () => {
+test("Embed SDK maps full generic clear_card fields (double-sided, craft masks, tint map, custom GLB, alloy hint)", () => {
   const customConfig = {
     halfWidth: 0.55,
     halfHeight: 1.1,
     panelOpacity: 0.75,
-    wireGoldEnabled: false
+    wireGoldEnabled: true,
+    backdropPreset: "matte-studio"
   };
   const card = {
     id: 501,
     type: "clear_card",
-    name: "汐 · Moontide",
-    base_img_ui: "./moontide-thumb.webp",
-    main_texture: "./moontide-figure.webp",
-    clear_card_mould_texture: "./moontide-mould.webp",
-    clear_card_caustic_texture: "./caustic-pool.webp",
+    name: "Sakura Silver Clear Card",
+    base_img_ui: "./thumb.webp",
+    base_3d_web: "./custom-arch.glb",
+    goodz_material: "holo-silver",
+    main_texture: "./front.webp",
+    main_texture_back: "./back.webp",
+    clear_card_mould_texture: "./mould.webp",
+    hot_stamping_texture: "./craft-mask.webp",
+    coating_texture: "./rainbow-tint.webp",
+    clear_card_caustic_texture: "./caustic.webp",
     clear_card_config: customConfig
   };
   const categoryId = mapCardTypeToCategoryId(card, null);
   assert.equal(categoryId, "clear_card");
 
   const item = buildItemFromCardDetail(categoryId, { card, materials: null });
-  assert.equal(item.figureTextureUrl, "./moontide-figure.webp");
-  assert.equal(item.mouldTextureUrl, "./moontide-mould.webp");
-  assert.equal(item.causticPoolUrl, "./caustic-pool.webp");
-  assert.deepEqual(item.clearCardConfig, customConfig);
+  assert.equal(item.modelUrl, "./custom-arch.glb");
+  assert.equal(item.figureTextureUrl, "./front.webp");
+  assert.equal(item.backFigureTextureUrl, "./back.webp");
+  assert.equal(item.mouldTextureUrl, "./mould.webp");
+  assert.equal(item.effectMaskTextureUrl, "./craft-mask.webp");
+  assert.equal(item.tintMapTextureUrl, "./rainbow-tint.webp");
+  assert.equal(item.causticPoolUrl, "./caustic.webp");
+  assert.equal(item.clearCardConfig?.metalPreset, "holo-silver");
+  assert.equal(item.clearCardConfig?.backdropPreset, "matte-studio");
 
-  const resolved = resolveClearCardConfig(customConfig);
-  assert.equal(resolved.halfWidth, 0.55);
-  assert.equal(resolved.halfHeight, 1.1);
-  assert.equal(resolved.panelOpacity, 0.75);
-  assert.equal(resolved.wireGoldEnabled, false);
+  // Frameless card (no mould) without clear_card_config works cleanly
+  const frameless = buildItemFromCardDetail("clear_card", {
+    card: {
+      id: 502,
+      type: "clear_card",
+      name: "Frameless Acrylic Card",
+      base_img_ui: "./front.webp",
+      main_texture: "./front.webp"
+    },
+    materials: null
+  });
+  assert.equal(frameless.figureTextureUrl, "./front.webp");
+  assert.equal(frameless.mouldTextureUrl, undefined);
 });

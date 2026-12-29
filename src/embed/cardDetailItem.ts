@@ -1,4 +1,5 @@
 import { BLOCK_CATEGORY } from "../categories/acrylic-block/catalog";
+import type { ClearCardMetalPreset } from "../categories/clear-card/types";
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
 import {
@@ -39,6 +40,21 @@ export function mapCardTypeToCategoryId(
     }
   }
   return categoryId;
+}
+
+const CLEAR_CARD_METAL_PRESET_NAMES = new Set<ClearCardMetalPreset>([
+  "gold",
+  "silver",
+  "rose-gold",
+  "champagne",
+  "gunmetal",
+  "holo-silver"
+]);
+
+function resolveClearCardMetalPresetHint(value?: string): ClearCardMetalPreset | undefined {
+  if (!value) return undefined;
+  const normalized = value.trim().toLowerCase() as ClearCardMetalPreset;
+  return CLEAR_CARD_METAL_PRESET_NAMES.has(normalized) ? normalized : undefined;
 }
 
 export function buildItemFromCardDetail(
@@ -87,6 +103,20 @@ export function buildItemFromCardDetail(
           shaderStyle: "plique-a-jour"
         } as GoodzItem;
       }
+      if (card.goodz_material === "ice-rabbit-enamel") {
+        const opticalUrl = card.refraction_pattern ?? card.normal_map_texture ?? undefined;
+        const wingUrl = card.normal_map_texture_back ?? card.masking_ink_texture ?? undefined;
+        const roomUrl = card.coating_texture ?? card.back_texture ?? undefined;
+        return {
+          ...base,
+          broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+          ...(opticalUrl ? { iceRabbitOpticalTextureUrl: opticalUrl } : {}),
+          ...(wingUrl ? { iceRabbitWingTextureUrl: wingUrl } : {}),
+          ...(roomUrl ? { iceRabbitRoomTextureUrl: roomUrl } : {}),
+          ...(card.ice_rabbit_config ? { iceRabbitConfig: card.ice_rabbit_config } : {}),
+          shaderStyle: "ice-rabbit-enamel"
+        } as GoodzItem;
+      }
       const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
       return {
         ...base,
@@ -98,14 +128,30 @@ export function buildItemFromCardDetail(
       } as GoodzItem;
     }
 
-    case "clear_card":
+    case "clear_card": {
+      const mouldUrl = card.clear_card_mould_texture ?? card.masking_ink_texture ?? undefined;
+      const effectMaskUrl = card.clear_card_effect_mask ?? card.hot_stamping_texture ?? undefined;
+      const tintMapUrl = card.clear_card_tint_map ?? card.coating_texture ?? undefined;
+      const presetHint = resolveClearCardMetalPresetHint(card.goodz_material);
+      const mergedConfig =
+        card.clear_card_config || presetHint
+          ? {
+              ...(presetHint ? { metalPreset: presetHint } : {}),
+              ...(card.clear_card_config ?? {})
+            }
+          : undefined;
       return {
         ...base,
+        ...(card.base_3d_web ? { modelUrl: card.base_3d_web } : {}),
         figureTextureUrl: card.main_texture,
-        mouldTextureUrl: card.clear_card_mould_texture ?? card.masking_ink_texture ?? "",
+        ...(card.main_texture_back ? { backFigureTextureUrl: card.main_texture_back } : {}),
+        ...(mouldUrl ? { mouldTextureUrl: mouldUrl } : {}),
+        ...(effectMaskUrl ? { effectMaskTextureUrl: effectMaskUrl } : {}),
+        ...(tintMapUrl ? { tintMapTextureUrl: tintMapUrl } : {}),
         ...(card.clear_card_caustic_texture ? { causticPoolUrl: card.clear_card_caustic_texture } : {}),
-        ...(card.clear_card_config ? { clearCardConfig: card.clear_card_config } : {})
+        ...(mergedConfig ? { clearCardConfig: mergedConfig } : {})
       } as GoodzItem;
+    }
 
     case "card":
       return {
