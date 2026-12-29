@@ -71,6 +71,7 @@ const COPY_BY_LOCALE = {
 
 const CATEGORY_NAMES_EN: Record<GoodzCategory["id"], string> = {
   batchi: "Badges",
+  enamel_pin: "Enamel Pins",
   instant_film: "Instant Film",
   acrylic: "Acrylic Charms",
   acrylic_stand: "Acrylic Standees",
@@ -99,11 +100,14 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-astrolabe-lit": "Astrolabe Refraction · Card_Lit",
   "demo-terrarium-holo": "Sakura Terrarium · Holo Card",
   "demo-standee-lumia": "Lumia · Starlight Standee",
-  "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee"
+  "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee",
+  "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch",
+  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge"
 };
 
 const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
   batchi: "缶バッジ",
+  enamel_pin: "ピンバッジ",
   instant_film: "フォト風カード",
   acrylic: "アクリルチャーム",
   acrylic_stand: "アクリルスタンド",
@@ -132,7 +136,9 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "demo-astrolabe-lit": "アストロラーベ・Card_Lit",
   "demo-terrarium-holo": "桜のテラリウム・ホログラム",
   "demo-standee-lumia": "ルミア・星空の少女",
-  "demo-standee-hiyu": "ヒユ・桜の狐の少女"
+  "demo-standee-hiyu": "ヒユ・桜の狐の少女",
+  "demo-enamel-brooch-nmcn": "NMCN・青七宝ブローチ",
+  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G・エナメルピンバッジ"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {
