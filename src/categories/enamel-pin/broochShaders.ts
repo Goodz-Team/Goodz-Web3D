@@ -238,13 +238,13 @@ vec3 shadeBlueEnamel(vec3 N, vec3 V, vec2 p, float rr) {
 vec3 shadeBlackEnamel(vec3 N, vec3 V, vec2 p) {
   float ndv = max(0.0, dot(N, V));
   float fr = pow(1.0 - ndv, 5.0);
-  vec3 env = sampleReflectionProbe(reflect(-V, N), 0.090);
+  vec3 env = sampleReflectionProbe(reflect(-V, N), 0.085);
   float light = envLuma(env);
-  vec3 tint = envTint(env, light, 0.50);
+  vec3 tint = envTint(env, light, 0.45);
   vec3 diffEnv = sampleReflectionProbe(N, 0.88);
   float fill = 0.78 + 0.14 * sat(envLuma(diffEnv) * 0.45) + 0.22 * sat(-p.y * 0.29 + 0.46) + 0.09 * N.x;
-  float spec = (0.0014 + 0.0080 * max(0.0, light - 1.15) + 0.095 * fr) * min(2.2, 0.35 + light * 0.48);
-  return vec3(0.0040, 0.0032, 0.0060) * fill + vec3(0.955, 0.978, 1.0) * tint * spec;
+  float spec = (0.0012 + 0.0052 * max(0.0, light - 1.25) + 0.092 * fr) * min(2.1, 0.34 + light * 0.46);
+  return vec3(0.0038, 0.0030, 0.0056) * fill + vec3(0.955, 0.978, 1.0) * tint * spec;
 }
 
 vec3 shadeRaisedGoldType(vec3 N, vec3 V, vec2 p, vec4 g) {
@@ -352,11 +352,23 @@ void main(void) {
     }
   } else {
     vec3 localN = baseLocalN;
+    float flatCheekMask = 0.0;
     if (kind >= 2 && kind <= 5) {
       float domeK = (kind == 2) ? 0.064 : 0.045;
       localN = normalize(localN + vec3(pos.x * domeK, pos.z * domeK, 0.0));
     } else if (kind == 1) {
       localN = normalize(localN + vec3(g.x * 0.726, g.y * 0.764, 0.0));
+    } else if (kind == 6 && pos.x > 0.98) {
+      // Stamped brass catch fork cheeks have subtle die-struck pillow curvature (~10 deg across
+      // the cheek) so crisp mirror-gold reflections glide smoothly as a wave instead of strobing
+      // the entire flat face on/off simultaneously.
+      flatCheekMask = smoothstep(0.82, 0.96, abs(baseLocalN.x));
+      if (flatCheekMask > 0.001) {
+        vec2 cheekLocal = vec2(pos.y - 0.36, pos.z - 0.50);
+        // localN is in Babylon coords: (x, y=blenderZ, z=blenderY)
+        vec3 crowned = normalize(baseLocalN + vec3(0.0, cheekLocal.y * 0.85, cheekLocal.x * 0.85));
+        localN = normalize(mix(baseLocalN, crowned, flatCheekMask));
+      }
     }
 
     vec3 N = normalize(mat3(world) * localN);
@@ -372,27 +384,31 @@ void main(void) {
     } else if (kind == 5) {
       c = shadeRaisedGoldType(N, V, p, g);
     } else if (kind == 1) {
-      float rough = clamp(0.42 - g.z * 0.62, 0.14, 0.88);
+      float rough = clamp(0.42 - g.z * 0.72, 0.10, 0.86);
       vec3 env = sampleReflectionProbe(reflect(-V, N), rough);
       float light = envLuma(env);
-      vec3 tint = envTint(env, light, 0.50);
+      vec3 tint = envTint(env, light, 0.48);
       vec3 diffEnv = sampleReflectionProbe(normalize(mat3(world) * baseLocalN), 0.88);
       float broad = envLuma(diffEnv);
       float fall = sat(0.53 - 0.32 * p.y);
-      vec3 gold = mix(vec3(0.365, 0.285, 0.045), vec3(0.428, 0.404, 0.106), fall);
-      float lum = 0.58 + 0.12 * min(broad, 2.4) + 0.28 * min(light, 3.2) + g.z * 0.29 + g.w * 0.64;
+      vec3 gold = mix(vec3(0.355, 0.276, 0.042), vec3(0.415, 0.392, 0.098), fall);
+      float lum = 0.54 + 0.10 * min(broad, 2.2) + 0.32 * min(light, 3.6) + g.z * 0.31 + g.w * 0.68;
       float sparkle =
-        smoothstep(2.0, 5.8, light) * 0.105 +
-        smoothstep(0.19, 0.42, g.x + g.w * 0.35) * 0.042;
+        smoothstep(1.8, 5.4, light) * 0.135 +
+        smoothstep(0.18, 0.40, g.x + g.w * 0.35) * 0.046;
       float x = p.x;
       float lift = smoothstep(0.58, 1.025, -x) * 0.071;
       float d = sdBox2D(vec2(x - 0.096, p.y - 0.45), vec2(1.172, 0.297 - lift));
       float ao = 1.0 - 0.35 * exp(-max(0.0, d) * 29.0) - 0.10 * exp(-max(0.0, d) * 5.0);
       float shadow = sdBox2D(vec2(x - 0.11, p.y - 0.393), vec2(1.152, 0.26 - lift));
       ao -= 0.156 * exp(-max(0.0, shadow) * 9.0);
-      c = ao * (gold * tint * lum + vec3(0.97, 0.96, 0.83) * tint * sparkle + tint * vec3(0.08 * fr));
+      c = ao * (gold * tint * lum + vec3(0.98, 0.96, 0.82) * tint * sparkle + tint * vec3(0.08 * fr));
     } else {
-      float rough = (kind == 8) ? 0.52 : ((kind == 7) ? 0.28 : ((kind == 0) ? 0.15 : 0.075));
+      // Mirror-bright 18K jewelry gold on needle, spring, dome & bezel (0.070 / 0.13);
+      // flat stamped catch fork cheeks use die-struck crown + 0.125 polish so reflections sweep smoothly.
+      float rough = (kind == 8)
+        ? 0.48
+        : ((kind == 7) ? 0.24 : ((kind == 0) ? 0.13 : mix(0.070, 0.125, flatCheekMask)));
       vec3 env = sampleReflectionProbe(reflect(-V, N), rough);
       vec3 brass = vec3(0.991, 0.722, 0.21);
       float ao = 1.0;
@@ -401,8 +417,8 @@ void main(void) {
         ao = 0.72 + 0.28 * smoothstep(0.005, 0.11, field);
         if (kind == 6) {
           brass = vec3(0.857, 0.785, 0.235);
-          if (pos.x > 1.015) ao *= 0.87 + 0.13 * abs(N.x);
-          if (pos.x < -0.795) ao *= 0.85 + 0.15 * abs(N.y);
+          if (pos.x > 1.015) ao *= 0.87 + 0.13 * abs(baseLocalN.x);
+          if (pos.x < -0.795) ao *= 0.85 + 0.15 * abs(baseLocalN.y);
         } else if (kind == 7) {
           brass = vec3(0.64, 0.49, 0.105);
         } else if (kind == 8) {
@@ -416,10 +432,12 @@ void main(void) {
           }
         }
       }
-      vec3 reflRgb = env * ((kind == 0) ? 0.44 : 0.50) + vec3(0.040);
-      if (kind == 6) reflRgb *= 0.86 + 0.22 * max(0.0, N.y);
-      if (kind == 8) reflRgb = vec3(0.36) + env * 0.31;
-      c = mix(brass, vec3(1.0), fr * 0.50) * reflRgb * ao;
+      vec3 reflRgb = env * ((kind == 0) ? 0.48 : 0.54) + vec3(0.032);
+      if (kind == 6) {
+        reflRgb *= 0.86 + 0.22 * max(0.0, N.y);
+      }
+      if (kind == 8) reflRgb = vec3(0.28) + env * 0.34;
+      c = mix(brass, vec3(1.0), fr * 0.56) * reflRgb * ao;
     }
   }
 

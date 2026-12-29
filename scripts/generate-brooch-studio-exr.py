@@ -138,208 +138,185 @@ def eval_jewelry_studio_room(dx: np.ndarray, dy: np.ndarray, dz: np.ndarray) -> 
     molding = 1.0 - 0.16 * np.exp(-((py + 0.58) / 0.055) ** 2)
 
     # -------------------------------------------------------------------------
-    # 1. CEILING (+Y, y = +2.95): Architectural charcoal ceiling + large
-    #    recessed overhead skylight softbox canopy with slim frame mullions
+    # 1. CEILING (+Y, y = +2.95): Dark matte studio ceiling + large recessed
+    #    2x2 overhead skylight softbox canopy
     # -------------------------------------------------------------------------
     if np.any(hit_pos_y):
         m = hit_pos_y
         u, v = px[m], pz[m]
-        # Ceiling shell illuminated by bounced room light
         dist2 = (u * u + v * v) / (3.5 * 3.5)
-        base = (0.34 - 0.10 * np.clip(dist2, 0.0, 1.0))[..., None] * WALL_SLATE
+        base = (0.18 - 0.06 * np.clip(dist2, 0.0, 1.0))[..., None] * WALL_SLATE
 
-        # Overhead recessed skylight bay: X in [-2.05, 2.05], Z in [-2.25, 1.55]
-        frame_outer = rect_mask(u, v, -2.18, 2.18, -2.38, 1.68, feather=0.04)
-        pane = rect_mask(u, v, -2.02, 2.02, -2.22, 1.52, feather=0.06)
-        vig = rect_vignette(u, v, -2.02, 2.02, -2.22, 1.52)
+        frame_outer = rect_mask(u, v, -2.25, 2.25, -2.42, 1.72, feather=0.04)
+        pane = rect_mask(u, v, -2.10, 2.10, -2.26, 1.56, feather=0.06)
+        vig = rect_vignette(u, v, -2.10, 2.10, -2.26, 1.56)
 
-        # Clean slender dark aluminum skylight mullions (2x2 grid)
-        mullion_x = np.exp(-((u - 0.0) / 0.048) ** 2)
-        mullion_z = np.exp(-((v + 0.35) / 0.048) ** 2)
+        # 3-bay skylight mullions aligned architecturally with the front & rear 3-bay windows
+        mullion_x = np.exp(-((u + 0.96) / 0.045) ** 2) + np.exp(-((u - 0.96) / 0.045) ** 2)
+        mullion_z = np.exp(-((v + 0.35) / 0.045) ** 2)
         mullion = np.clip(mullion_x + mullion_z, 0.0, 1.0)
 
         col = base * (1.0 - 0.55 * frame_outer[..., None])
-        skylight = pane * (1.0 - 0.84 * mullion) * (5.6 * vig)
+        skylight = pane * (1.0 - 0.84 * mullion) * (6.0 * vig)
         col = col + skylight[..., None] * NEUTRAL_SKY
 
-        # Secondary narrow rear accent ceiling strip (lights grazing top bevels)
-        rear_bar = rect_mask(u, v, -2.3, 2.3, 2.15, 2.68, feather=0.05)
-        col = col + (rear_bar * 3.2)[..., None] * WARM_DAYLIGHT
+        rear_bar = rect_mask(u, v, -2.45, 2.45, 2.12, 2.70, feather=0.06)
+        col = col + (rear_bar * 3.8)[..., None] * WARM_DAYLIGHT
 
         rgb[m] = col
 
     # -------------------------------------------------------------------------
-    # 2. FLOOR / STUDIO TABLETOP (-Y, y = -1.65): Matte cyclorama light table
-    #    providing clean neutral bounce under the brooch & bar-pin underside
+    # 2. FLOOR / STUDIO TABLETOP (-Y, y = -1.65): High-contrast studio light
+    #    sweep (bright camera-side reflector table tapering to dark studio floor)
     # -------------------------------------------------------------------------
     if np.any(hit_neg_y):
         m = hit_neg_y
         u, v = px[m], pz[m]
-        # Smooth seamless cyclorama table bounce (brighter under skylight & toward camera sweep)
-        r = np.sqrt((u / 3.3) ** 2 + ((v + 0.45) / 3.4) ** 2)
-        pool = 1.42 * np.exp(-r * r * 1.05) + 0.44
-        front_sweep = 0.65 * smoothstep(-0.4, -3.45, v) * (1.0 - 0.30 * smoothstep(1.8, 3.5, np.abs(u)))
+        r = np.sqrt((u / 3.4) ** 2 + ((v + 0.8) / 3.4) ** 2)
+        pool = 1.55 * np.exp(-r * r * 1.15) + 0.34
+        front_sweep = 1.45 * smoothstep(-0.3, -3.40, v) * (1.0 - 0.25 * smoothstep(2.0, 3.5, np.abs(u)))
         col = (pool + front_sweep)[..., None] * TABLE_BOUNCE
         rgb[m] = col
 
     # -------------------------------------------------------------------------
-    # 3. CAMERA-SIDE WALL (-Z, z = -3.5): Directly reflected in front (0 deg)
-    #    and back (180 deg) flat faces. Features:
-    #    - Large 2x2 paned warm-daylight hero studio window (upper-left)
-    #    - Crisp cool-white vertical softbox strip (upper-right)
-    #    - Soft matte neutral camera-bay surround (midtone, never dead black)
-    #    - Wide white tabletop bounce reflector card along the lower third
+    # 3. CAMERA-SIDE WALL (-Z, z = -3.5): Classic luxury jewelry photo studio:
+    #    - Dark matte camera-level baffle band across Y in [-0.45, +0.42] (~0.07)
+    #      giving razor-sharp dark chrome lines on horizontal tubes & crisp black enamel
+    #    - Wide continuous 3-bay paned daylight studio window across Y in [0.62, 2.55]
+    #      (including X=0 center bay!) giving blazing liquid-gold ridges on the
+    #      bar-pin needle, spring coils, rotary catch, and curved blue enamel
+    #    - Crisp lower white sweep bounce card across Y in [-1.58, -0.70] (~3.4)
     # -------------------------------------------------------------------------
     if np.any(hit_neg_z):
         m = hit_neg_z
         u, v = px[m], py[m]
         wg = wall_grad[m]
         cw = cove_wash[m]
-        md = molding[m]
         cao = corner_ao[m]
 
-        # Coherent warm-neutral studio wall (brighter around upper softboxes, calmer center)
-        wall_lum = (0.72 * wg * md + cw) * cao
-        # Gentle soft shadow around camera lens bay at center (0, 0) so enamel reads dark & glossy
-        cam_bay = np.exp(-((u / 1.05) ** 2 + ((v + 0.05) / 0.78) ** 2))
-        wall_lum = wall_lum * (1.0 - 0.32 * cam_bay)
-        col = wall_lum[..., None] * WALL_WARM
+        # Dark charcoal camera-side wall (keeps dark chrome reflection bands deep & rich)
+        wall_lum = (0.28 * wg + cw * 0.70) * cao
+        # Dark camera baffle band around horizon Y in [-0.45, +0.42]
+        baffle = smoothstep(-0.62, -0.32, v) * (1.0 - smoothstep(0.32, 0.62, v))
+        center_bay = np.exp(-((u / 2.2) ** 2))
+        wall_lum = wall_lum * (1.0 - 0.68 * baffle * (0.45 + 0.55 * center_bay))
+        col = wall_lum[..., None] * WALL_SLATE
 
-        # Hero Studio Key Window (Upper-Left: X in [-3.05, -0.58], Y in [0.28, 2.52])
-        win_frame = rect_mask(u, v, -3.16, -0.47, 0.17, 2.63, feather=0.04)
-        win_pane = rect_mask(u, v, -3.02, -0.61, 0.31, 2.49, feather=0.055)
-        win_vig = rect_vignette(u, v, -3.02, -0.61, 0.31, 2.49)
-        # Clean 2x2 architectural studio window mullions
-        wm_x = np.exp(-((u + 1.815) / 0.042) ** 2)
-        wm_y = np.exp(-((v - 1.40) / 0.042) ** 2)
-        wm = np.clip(wm_x + wm_y, 0.0, 1.0)
-        col = col * (1.0 - 0.62 * win_frame[..., None])
-        col = col + (win_pane * (1.0 - 0.86 * wm) * (7.2 * win_vig))[..., None] * WARM_DAYLIGHT
+        # Continuous 3-Bay Luxury Studio Gallery Window (X in [-3.08, +3.08], Y in [0.64, 2.54])
+        win_frame = rect_mask(u, v, -3.18, 3.18, 0.54, 2.64, feather=0.04)
+        win_pane = rect_mask(u, v, -3.06, 3.06, 0.66, 2.52, feather=0.065)
+        win_vig = rect_vignette(u, v, -3.06, 3.06, 0.66, 2.52)
 
-        # Secondary Cool Studio Softbox Strip (Upper-Right: X in [0.92, 2.72], Y in [0.45, 2.48])
-        rbox_frame = rect_mask(u, v, 0.82, 2.82, 0.35, 2.58, feather=0.04)
-        rbox_pane = rect_mask(u, v, 0.94, 2.70, 0.47, 2.46, feather=0.055)
-        rbox_vig = rect_vignette(u, v, 0.94, 2.70, 0.47, 2.46)
-        rbox_bar = np.exp(-((v - 1.46) / 0.038) ** 2)
-        col = col * (1.0 - 0.58 * rbox_frame[..., None])
-        col = col + (rbox_pane * (1.0 - 0.82 * rbox_bar) * (5.2 * rbox_vig))[..., None] * COOL_RIM
+        # Architectural 3-bay vertical mullions (at X = -0.95, +0.95) & horizontal transom (Y = 1.62)
+        wm_v = np.exp(-((u + 0.96) / 0.048) ** 2) + np.exp(-((u - 0.96) / 0.048) ** 2)
+        wm_h = np.exp(-((v - 1.62) / 0.042) ** 2)
+        wm = np.clip(wm_v + wm_h, 0.0, 1.0)
 
-        # Lower White Foam-Core Bounce Card (gives clean tabletop fill to lower bezel & backplate)
-        bounce = rect_mask(u, v, -2.75, 2.75, -1.58, -0.62, feather=0.14)
-        bounce_vig = rect_vignette(u, v, -2.75, 2.75, -1.58, -0.62)
-        col = col + (bounce * (2.35 * bounce_vig))[..., None] * TABLE_BOUNCE
+        # Warm daylight key on left-center transitioning smoothly to cool-white accent on right
+        warm_to_cool = smoothstep(-1.4, 1.8, u)[..., None]
+        win_tint = WARM_DAYLIGHT * (1.0 - warm_to_cool) + COOL_RIM * warm_to_cool
+        # Left hero bay slightly hotter (6.8) -> center (5.8) -> right accent (5.4)
+        win_power = 6.8 - 1.4 * smoothstep(-1.8, 2.2, u)
+        col = col * (1.0 - 0.65 * win_frame[..., None])
+        col = col + (win_pane * (1.0 - 0.84 * wm) * (win_power * win_vig))[..., None] * win_tint
+
+        # Crisp Lower White Foam-Core Bounce Card (Y in [-1.58, -0.72], clean gap below dark baffle)
+        bounce = rect_mask(u, v, -2.95, 2.95, -1.58, -0.70, feather=0.12)
+        bounce_vig = rect_vignette(u, v, -2.95, 2.95, -1.58, -0.70)
+        col = col + (bounce * (3.45 * bounce_vig))[..., None] * TABLE_BOUNCE
 
         rgb[m] = col
 
     # -------------------------------------------------------------------------
-    # 4. LEFT WALL (-X, x = -3.5): Warm key strip near camera + dark negative-fill
-    #    flag panel in mid-depth for luxury metallic contrast + rear accent light
+    # 4. LEFT WALL (-X, x = -3.5): High-contrast upper warm key window (Y > 0.56)
+    #    + bright lower table cove (Y < -0.72) flanking a smooth mid-dark horizon
+    #    band (gives razor metallic vertical contrast with ZERO horizontal strobe!)
     # -------------------------------------------------------------------------
     if np.any(hit_neg_x):
         m = hit_neg_x
         u, v = pz[m], py[m]  # u = z in [-3.5, 3.5], v = y in [-1.65, 2.95]
         wg = wall_grad[m]
         cw = cove_wash[m]
-        md = molding[m]
         cao = corner_ao[m]
 
-        col = ((0.52 * wg * md + cw * 0.85) * cao)[..., None] * WALL_WARM
+        # Smooth, continuous charcoal horizon band (gentle broad modulation 0.25..0.90 — zero strobe!)
+        horiz_mod = 0.72 + 0.45 * np.cos((u + 2.0) * 0.52)
+        col = ((0.38 * wg * horiz_mod + cw * 0.78) * cao)[..., None] * WALL_WARM
 
-        # Dark studio negative-fill flag panel (carves crisp dark reflections into gold bezel)
-        neg_flag = rect_mask(u, v, -0.95, 1.35, -1.25, 2.25, feather=0.07)
-        col = col * (1.0 - 0.72 * neg_flag[..., None])
+        # Upper warm daylight window spanning the upper half (Y in [0.58, 2.52])
+        l_win = rect_mask(u, v, -3.08, -0.65, 0.58, 2.52, feather=0.16)
+        l_vig = rect_vignette(u, v, -3.08, -0.65, 0.58, 2.52)
+        l_mull = np.exp(-((u + 1.86) / 0.048) ** 2)
+        col = col + (l_win * (1.0 - 0.78 * l_mull) * (5.8 * l_vig))[..., None] * WARM_DAYLIGHT
 
-        # Tall warm side key strip wrapping from camera side
-        l_strip_frame = rect_mask(u, v, -3.15, -1.35, -0.45, 2.55, feather=0.04)
-        l_strip = rect_mask(u, v, -3.02, -1.48, -0.32, 2.42, feather=0.055)
-        l_vig = rect_vignette(u, v, -3.02, -1.48, -0.32, 2.42)
-        col = col * (1.0 - 0.55 * l_strip_frame[..., None])
-        col = col + (l_strip * (6.0 * l_vig))[..., None] * WARM_DAYLIGHT
+        # Rear upper accent window (Y in [0.72, 2.48])
+        l_rear = rect_mask(u, v, 1.05, 2.98, 0.72, 2.48, feather=0.18)
+        l_rear_vig = rect_vignette(u, v, 1.05, 2.98, 0.72, 2.48)
+        col = col + (l_rear * (3.8 * l_rear_vig))[..., None] * NEUTRAL_SKY
 
-        # Rear side edge kicker (illuminates 90-deg gold rim wall & oblique bevels)
-        l_rear = rect_mask(u, v, 1.72, 2.85, 0.05, 2.38, feather=0.06)
-        l_rear_vig = rect_vignette(u, v, 1.72, 2.85, 0.05, 2.38)
-        col = col + (l_rear * (3.6 * l_rear_vig))[..., None] * NEUTRAL_SKY
-
-        # Lower studio floor cove bounce
-        col = col + (rect_mask(u, v, -3.2, 3.2, -1.62, -0.95, feather=0.18) * 0.65)[..., None] * TABLE_BOUNCE
+        # Crisp lower tabletop cove bounce (Y in [-1.60, -0.76])
+        col = col + (rect_mask(u, v, -3.25, 3.25, -1.60, -0.76, feather=0.18) * 1.95)[..., None] * TABLE_BOUNCE
 
         rgb[m] = col
 
     # -------------------------------------------------------------------------
-    # 5. RIGHT WALL (+X, x = +3.5): Crisp cool-white vertical rim strip near
-    #    camera + dark negative-fill flag panel + rear warm gallery kicker
+    # 5. RIGHT WALL (+X, x = +3.5): High-contrast upper cool-white rim window
+    #    (Y > 0.58) + bright lower cove (Y < -0.76) flanking a smooth horizon band
     # -------------------------------------------------------------------------
     if np.any(hit_pos_x):
         m = hit_pos_x
         u, v = pz[m], py[m]
         wg = wall_grad[m]
         cw = cove_wash[m]
-        md = molding[m]
         cao = corner_ao[m]
 
-        col = ((0.50 * wg * md + cw * 0.85) * cao)[..., None] * WALL_SLATE
+        horiz_mod = 0.72 + 0.45 * np.cos((u + 2.0) * 0.52)
+        col = ((0.36 * wg * horiz_mod + cw * 0.78) * cao)[..., None] * WALL_SLATE
 
-        # Dark studio negative-fill flag panel (high-contrast mirror band for right bezel & hinge)
-        neg_flag = rect_mask(u, v, -0.85, 1.35, -1.25, 2.25, feather=0.07)
-        col = col * (1.0 - 0.74 * neg_flag[..., None])
+        # Upper cool-white rim window (Y in [0.58, 2.52])
+        r_win = rect_mask(u, v, -3.08, -0.65, 0.58, 2.52, feather=0.16)
+        r_vig = rect_vignette(u, v, -3.08, -0.65, 0.58, 2.52)
+        r_mull = np.exp(-((u + 1.86) / 0.048) ** 2)
+        col = col + (r_win * (1.0 - 0.78 * r_mull) * (6.0 * r_vig))[..., None] * COOL_RIM
 
-        # Tall cool-white rim strip near camera side
-        r_strip_frame = rect_mask(u, v, -3.12, -1.32, -0.42, 2.55, feather=0.04)
-        r_strip = rect_mask(u, v, -2.98, -1.46, -0.28, 2.42, feather=0.055)
-        r_vig = rect_vignette(u, v, -2.98, -1.46, -0.28, 2.42)
-        col = col * (1.0 - 0.55 * r_strip_frame[..., None])
-        col = col + (r_strip * (6.4 * r_vig))[..., None] * COOL_RIM
+        # Rear upper warm gallery window (Y in [0.72, 2.48])
+        r_rear = rect_mask(u, v, 1.05, 2.98, 0.72, 2.48, feather=0.18)
+        r_rear_vig = rect_vignette(u, v, 1.05, 2.98, 0.72, 2.48)
+        col = col + (r_rear * (4.0 * r_rear_vig))[..., None] * WARM_DAYLIGHT
 
-        # Rear warm accent light strip
-        r_rear = rect_mask(u, v, 1.72, 2.88, 0.05, 2.38, feather=0.06)
-        r_rear_vig = rect_vignette(u, v, 1.72, 2.88, 0.05, 2.38)
-        col = col + (r_rear * (3.8 * r_rear_vig))[..., None] * WARM_DAYLIGHT
-
-        # Lower cove bounce
-        col = col + (rect_mask(u, v, -3.2, 3.2, -1.62, -0.95, feather=0.18) * 0.65)[..., None] * TABLE_BOUNCE
+        # Crisp lower tabletop cove bounce (Y in [-1.60, -0.76])
+        col = col + (rect_mask(u, v, -3.25, 3.25, -1.60, -0.76, feather=0.18) * 1.95)[..., None] * TABLE_BOUNCE
 
         rgb[m] = col
 
     # -------------------------------------------------------------------------
-    # 6. REAR BACKDROP WALL (+Z, z = +3.5): Clean dark architectural backdrop
-    #    with high clerestory light band & twin corner rim kickers for grazing
-    #    gold rims and cylindrical bar-pin tubes
+    # 6. REAR BACKDROP WALL (+Z, z = +3.5): Deep slate studio backdrop matching
+    #    side-wall horizon continuity + bright high clerestory & lower bounce
     # -------------------------------------------------------------------------
     if np.any(hit_pos_z):
         m = hit_pos_z
         u, v = px[m], py[m]
         wg = wall_grad[m]
         cw = cove_wash[m]
-        md = molding[m]
         cao = corner_ao[m]
 
-        # Dark architectural slate backdrop wall (great rim contrast)
-        col = ((0.30 * wg * md + cw * 0.65) * cao)[..., None] * WALL_SLATE
+        # Matches side-wall corner horizon brightness smoothly (~0.30 at Y=0 -> zero corner jump!)
+        col = ((0.30 * wg + cw * 0.72) * cao)[..., None] * WALL_SLATE
 
-        # High clerestory studio window band along top of backdrop wall (cleanly inside side kickers)
-        clere_frame = rect_mask(u, v, -2.26, 2.26, 1.56, 2.66, feather=0.04)
-        clere = rect_mask(u, v, -2.14, 2.14, 1.68, 2.54, feather=0.055)
-        clere_vig = rect_vignette(u, v, -2.14, 2.14, 1.68, 2.54)
+        # High clerestory studio window band along top of backdrop wall
+        clere_frame = rect_mask(u, v, -2.95, 2.95, 1.15, 2.62, feather=0.05)
+        clere = rect_mask(u, v, -2.82, 2.82, 1.28, 2.50, feather=0.08)
+        clere_vig = rect_vignette(u, v, -2.82, 2.82, 1.28, 2.50)
         clere_mullion = np.clip(
-            np.exp(-((u + 0.72) / 0.04) ** 2) + np.exp(-((u - 0.72) / 0.04) ** 2),
+            np.exp(-((u + 0.94) / 0.045) ** 2) + np.exp(-((u - 0.94) / 0.045) ** 2),
             0.0,
             1.0,
         )
         col = col * (1.0 - 0.55 * clere_frame[..., None])
-        col = col + (clere * (1.0 - 0.82 * clere_mullion) * (4.8 * clere_vig))[..., None] * NEUTRAL_SKY
+        col = col + (clere * (1.0 - 0.82 * clere_mullion) * (5.2 * clere_vig))[..., None] * NEUTRAL_SKY
 
-        # Twin slim vertical corner rim strips with dark bezels (non-overlapping edge glints)
-        lk_frame = rect_mask(u, v, -3.28, -2.44, -0.58, 2.58, feather=0.04)
-        rk_frame = rect_mask(u, v, 2.44, 3.28, -0.58, 2.58, feather=0.04)
-        left_kicker = rect_mask(u, v, -3.18, -2.54, -0.48, 2.48, feather=0.05) * rect_vignette(u, v, -3.18, -2.54, -0.48, 2.48)
-        right_kicker = rect_mask(u, v, 2.54, 3.18, -0.48, 2.48, feather=0.05) * rect_vignette(u, v, 2.54, 3.18, -0.48, 2.48)
-        col = col * (1.0 - 0.55 * np.clip(lk_frame + rk_frame, 0.0, 1.0)[..., None])
-        col = col + (left_kicker * 4.4)[..., None] * WARM_DAYLIGHT
-        col = col + (right_kicker * 4.6)[..., None] * COOL_RIM
-
-        # Gentle floor cyclorama bounce along bottom of rear wall
-        col = col + (rect_mask(u, v, -3.2, 3.2, -1.62, -0.82, feather=0.20) * 0.85)[..., None] * TABLE_BOUNCE
+        # Matching lower tabletop cove bounce (Y in [-1.60, -0.76])
+        col = col + (rect_mask(u, v, -3.25, 3.25, -1.60, -0.76, feather=0.18) * 1.85)[..., None] * TABLE_BOUNCE
 
         rgb[m] = col
 
