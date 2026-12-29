@@ -1,6 +1,6 @@
 import type { GoodzCategory, GoodzItem } from "../../categories";
 
-export type AppLocale = "en" | "zh";
+export type AppLocale = "en" | "zh" | "ja";
 
 const LOCALE_STORAGE_KEY = "goodz-web3d-locale";
 
@@ -46,6 +46,26 @@ const COPY_BY_LOCALE = {
     effectTogglesLabel: "效果开关",
     switchLocaleLabel: "EN",
     switchLocaleAria: "Switch language to English"
+  },
+  ja: {
+    brand: "GoodZ Web3D",
+    title: "グッズを3Dで見る",
+    embedDemoLabel: "埋め込み用 SDK を試す →",
+    emptyNotice: "デモがありません。カタログに追加するか、mountGoodzViewer({ cardDetail }) で埋め込んでください。",
+    categoryEyebrow: "カテゴリ",
+    categoriesLabel: "カテゴリ一覧",
+    navLabel: "ページ内の移動",
+    back: "戻る",
+    itemListSuffix: "の一覧",
+    loading: "読み込み中",
+    loadError: "読み込めませんでした",
+    viewerControlsSuffix: "の操作",
+    viewerAriaSuffix: "の3D表示",
+    debugLabel: "デバッグ",
+    layerLabel: "効果のレイヤー",
+    effectTogglesLabel: "効果の切り替え",
+    switchLocaleLabel: "EN",
+    switchLocaleAria: "英語に切り替える"
   }
 } as const;
 
@@ -82,15 +102,49 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee"
 };
 
+const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
+  batchi: "缶バッジ",
+  instant_film: "フォト風カード",
+  acrylic: "アクリルチャーム",
+  acrylic_stand: "アクリルスタンド",
+  acrylic_block: "アクリルブロック",
+  card: "コレクションカード",
+  physical: "ブラインドパック",
+  "ugc-badge": "オリジナル缶バッジ",
+  "ugc-card": "オリジナルカード"
+};
+
+const ITEM_NAMES_JA: Record<string, string> = {
+  "pukd1-1": "ベンガルヤマネコ",
+  "pukd1-7": "アメリカンショートヘア",
+  "wts1-3": "九尾の狐",
+  "wts1-8": "ショウジョウ",
+  "thbh1-59": "静",
+  "thbh1-56": "ショゴス",
+  "demo-twilight-gold": "黄昏の天文台・金箔",
+  "demo-sakura-silver": "桜のテラリウム・銀箔",
+  "cube-001": "黄昏の天文台・横型",
+  "cube-002": "桜のテラリウム・縦型",
+  "demo-pukd-pack": "ゴロゴロ王国のブラインドパック",
+  "demo-ugc-badge-astrolabe": "アストロラーベ・フィルム01",
+  "demo-ugc-badge-terrarium": "桜のテラリウム・フィルム04",
+  "demo-ugc-badge-observatory": "黄昏の天文台・フィルム08",
+  "demo-astrolabe-lit": "アストロラーベ・Card_Lit",
+  "demo-terrarium-holo": "桜のテラリウム・ホログラム",
+  "demo-standee-lumia": "ルミア・星空の少女",
+  "demo-standee-hiyu": "ヒユ・桜の狐の少女"
+};
+
 function normalizeLocale(value: string | null | undefined): AppLocale | null {
   if (!value) return null;
   const lower = value.trim().toLowerCase();
+  if (lower.startsWith("ja")) return "ja";
   if (lower.startsWith("zh")) return "zh";
   if (lower.startsWith("en")) return "en";
   return null;
 }
 
-function detectInitialLocale(): AppLocale {
+export function detectAppLocale(): AppLocale {
   if (typeof window !== "undefined") {
     const queryLocale = normalizeLocale(new URLSearchParams(window.location.search).get("lang"));
     if (queryLocale) return queryLocale;
@@ -106,7 +160,7 @@ function detectInitialLocale(): AppLocale {
   return "en";
 }
 
-let currentLocale: AppLocale = detectInitialLocale();
+let currentLocale: AppLocale = detectAppLocale();
 
 export function getAppLocale(): AppLocale {
   return currentLocale;
@@ -115,7 +169,7 @@ export function getAppLocale(): AppLocale {
 export function setAppLocale(locale: AppLocale): void {
   currentLocale = locale;
   if (typeof document !== "undefined") {
-    document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
+    document.documentElement.lang = locale === "zh" ? "zh-CN" : locale;
   }
   if (typeof window !== "undefined") {
     try {
@@ -126,10 +180,13 @@ export function setAppLocale(locale: AppLocale): void {
   }
 }
 
-export function toggleAppLocale(): AppLocale {
-  const next: AppLocale = currentLocale === "zh" ? "en" : "zh";
-  setAppLocale(next);
-  return next;
+export function toggleAppLocale(target: string | undefined) {
+  const locale = normalizeLocale(target);
+  if (!locale) return;
+  setAppLocale(locale);
+  const url = new URL(window.location.href);
+  url.searchParams.set("lang", locale);
+  window.history.replaceState(null, "", url);
 }
 
 export function getAppCopy(locale: AppLocale = currentLocale) {
@@ -140,27 +197,31 @@ export function getCategoryDisplayName(
   category: Pick<GoodzCategory, "id" | "name">,
   locale: AppLocale = currentLocale
 ): string {
+  if (locale === "ja") return CATEGORY_NAMES_JA[category.id];
   return locale === "en" ? (CATEGORY_NAMES_EN[category.id] ?? category.name) : category.name;
 }
 
 export function getItemDisplayName(
-  item: Pick<GoodzItem, "id" | "name">,
+  item: Pick<GoodzItem, "id" | "name" | "code">,
   locale: AppLocale = currentLocale
 ): string {
+  if (locale === "ja") return ITEM_NAMES_JA[item.id] ?? item.code;
   return locale === "en" ? (ITEM_NAMES_EN[item.id] ?? item.name) : item.name;
 }
 
 export function renderLanguageToggle(locale: AppLocale = currentLocale): string {
   const copy = getAppCopy(locale);
   return `
-    <button
-      class="nav-button lang-button"
-      type="button"
-      data-action="toggle-locale"
-      aria-label="${copy.switchLocaleAria}"
-    >
-      <span>${copy.switchLocaleLabel}</span>
-    </button>
+    <div class="languages">
+      <button class="nav-button lang-button" type="button" data-action="toggle-locale"
+        data-locale="${locale === "en" ? "zh" : "en"}" aria-label="${copy.switchLocaleAria}">
+        <span>${copy.switchLocaleLabel}</span>
+      </button>
+      <button class="nav-button lang-button" type="button" data-action="toggle-locale"
+        data-locale="${locale === "ja" ? "zh" : "ja"}">
+        <span>${locale === "ja" ? "中文" : "日本語"}</span>
+      </button>
+    </div>
   `;
 }
 

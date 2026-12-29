@@ -112,6 +112,14 @@
   overflow-wrap: anywhere;
 }
 
+:lang(ja) .catalog-screen {
+  height: 100%;
+}
+
+:lang(ja) .item-grid {
+  grid-template-columns: repeat(auto-fit, minmax(0, 280px));
+}
+
 @media (max-width: 560px) {
   .catalog-screen {
     gap: 16px;

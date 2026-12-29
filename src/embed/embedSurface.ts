@@ -11,8 +11,12 @@ export type EmbedSurface = {
 };
 
 const EMBED_STYLE_ID = "goodz-viewer-embed-style";
-export const LOADING_LABEL = "加载中";
-export const ERROR_LABEL = "加载失败";
+const LOADING_LABEL = "加载中";
+const ERROR_LABEL = "加载失败";
+
+function isJapanese() {
+  return /^ja(?:-|$)/i.test(document.documentElement.lang);
+}
 
 function ensureEmbedStyles() {
   if (document.getElementById(EMBED_STYLE_ID)) {
@@ -235,7 +239,7 @@ export function updateSparkleToggle(surface: EmbedSurface, setEnabled?: (enabled
 
   const label = document.createElement("label");
   label.className = "goodz-viewer-sparkle";
-  label.textContent = "细闪";
+  label.textContent = isJapanese() ? "ラメ" : "细闪";
   const input = document.createElement("input");
   input.type = "checkbox";
   input.setAttribute("role", "switch");
@@ -295,7 +299,7 @@ export function createEmbedSurface(options: {
   // Never apply options.className to the canvas — external CSS targeting that
   // class (e.g. flex, position, margin) would break the canvas layout.
   canvas.className = "goodz-viewer-canvas";
-  canvas.setAttribute("aria-label", options.ariaLabel ?? "3D goodz viewer");
+  canvas.setAttribute("aria-label", options.ariaLabel ?? (isJapanese() ? "グッズの3D表示" : "3D goodz viewer"));
   canvas.setAttribute("aria-busy", "true");
 
   const loading = document.createElement("div");
@@ -309,11 +313,11 @@ export function createEmbedSurface(options: {
 
   const label = document.createElement("span");
   label.className = "goodz-viewer-label";
-  label.textContent = LOADING_LABEL;
+  label.textContent = isJapanese() ? "読み込み中" : LOADING_LABEL;
 
   const error = document.createElement("span");
   error.className = "goodz-viewer-error";
-  error.textContent = ERROR_LABEL;
+  error.textContent = isJapanese() ? "読み込めませんでした" : ERROR_LABEL;
 
   loading.append(ring, label, error);
   viewport.append(canvas, loading);
@@ -328,11 +332,12 @@ export function createEmbedSurface(options: {
   return { root, viewport, canvas, label, error, regionDebug: null };
 }
 
-export function showEmbedLoading(surface: EmbedSurface, categoryId: string) {
+export function showEmbedLoading(surface: EmbedSurface, categoryId?: string) {
   surface.root.dataset.state = "loading";
-  surface.root.dataset.category = categoryId;
-  surface.label.textContent = LOADING_LABEL;
-  surface.error.textContent = ERROR_LABEL;
+  if (categoryId) surface.root.dataset.category = categoryId;
+  const japanese = isJapanese();
+  surface.label.textContent = japanese ? "読み込み中" : LOADING_LABEL;
+  surface.error.textContent = japanese ? "読み込めませんでした" : ERROR_LABEL;
 }
 
 export function showEmbedReady(surface: EmbedSurface) {

@@ -76,6 +76,7 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
     });
 
     if (activeViewer && activeViewerRouteKey === routeKey) {
+      canvas.setAttribute("aria-label", `${getItemDisplayName(item)} ${getAppCopy().viewerAriaSuffix}`);
       revealViewerCanvas(canvas);
       renderViewerStatus(category, item, "ready");
       writeLoadingTimelineMark("loading.app.cacheHit", loadingTimeline, {

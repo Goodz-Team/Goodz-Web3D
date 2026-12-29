@@ -72,6 +72,11 @@ button {
   cursor: pointer;
 }
 
+.languages {
+  display: flex;
+  gap: 8px;
+}
+
 .lang-button {
   min-width: 60px;
   padding: 0 14px;
