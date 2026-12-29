@@ -13,7 +13,11 @@ import {
   revealViewerCanvas
 } from "./ui/viewer/loading";
 import { getAppCopy, getItemDisplayName } from "./ui/copy";
-import { createViewerLayerDebug, renderViewerShell } from "./ui/viewer/shell";
+import {
+  createViewerBacklightToggle,
+  createViewerLayerDebug,
+  renderViewerShell
+} from "./ui/viewer/shell";
 import { parseRoute } from "./router";
 
 type ViewerControllerOptions = {
@@ -24,10 +28,17 @@ type ViewerControllerOptions = {
 export function createViewerController({ app, canvas }: ViewerControllerOptions) {
   let activeViewer: ViewerRuntime | null = null;
   let activeViewerRouteKey: string | null = null;
+  let disposeBacklightToggle: (() => void) | null = null;
   let viewerRequestId = 0;
   let viewerCreationQueue: Promise<void> = Promise.resolve();
 
+  function cleanupBacklightToggle() {
+    disposeBacklightToggle?.();
+    disposeBacklightToggle = null;
+  }
+
   function disposeActiveViewer() {
+    cleanupBacklightToggle();
     activeViewer?.dispose();
     activeViewer = null;
     activeViewerRouteKey = null;
@@ -39,7 +50,13 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
     status: "loading" | "ready" | "error",
     statusMessage?: string
   ) {
+    cleanupBacklightToggle();
     app.innerHTML = renderViewerShell(category, item, status, statusMessage);
+    if (status === "ready" && activeViewer?.backlightControl) {
+      const { controls, dispose } = createViewerBacklightToggle(activeViewer.backlightControl);
+      disposeBacklightToggle = dispose;
+      app.querySelector(".viewer-actions")?.append(controls);
+    }
     if (status === "ready" && activeViewer?.layerDebug) {
       const { controls, preview } = createViewerLayerDebug(activeViewer.layerDebug);
       app.append(preview);

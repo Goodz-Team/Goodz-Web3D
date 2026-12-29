@@ -30,7 +30,23 @@ import {
   ENAMEL_BROOCH_UNIFORMS,
   registerEnamelBroochShader
 } from "./broochShaders";
-import type { EnamelPinShaderStyle } from "./types";
+import {
+  ENAMEL_PLIQUE_ATTRIBUTES,
+  ENAMEL_PLIQUE_SAMPLERS,
+  ENAMEL_PLIQUE_SHADER_NAME,
+  ENAMEL_PLIQUE_UNIFORMS,
+  registerPliqueAJourShader,
+  resolvePliqueAJourConfig
+} from "./pliqueAJourShaders";
+import type { EnamelPinShaderStyle, PliqueAJourConfig } from "./types";
+
+export type PliqueDecodedBitmaps = {
+  ink?: ImageBitmap;
+  front?: ImageBitmap;
+  back?: ImageBitmap;
+  data?: ImageBitmap;
+  glass?: ImageBitmap;
+};
 
 export type BroochTextureUrls = {
   sandNormalUrl: string;
@@ -38,11 +54,18 @@ export type BroochTextureUrls = {
   reliefTextureUrl?: string;
   enamelNormalTextureUrl?: string;
   stampNormalTextureUrl?: string;
+  pliqueInkTextureUrl?: string;
+  pliqueFrontTextureUrl?: string;
+  pliqueBackTextureUrl?: string;
+  pliqueDataTextureUrl?: string;
+  pliqueGlassTextureUrl?: string;
 };
 
 export type BroochMaterialSystemOptions = {
   scene: Scene;
   textures: BroochTextureUrls;
+  pliqueBitmaps?: PliqueDecodedBitmaps;
+  pliqueConfig?: PliqueAJourConfig;
   reflectionProbe: UnityReflectionProbeRuntime;
   postProcessing: UnityPostRuntimeState;
   shaderStyle?: EnamelPinShaderStyle;
@@ -50,18 +73,44 @@ export type BroochMaterialSystemOptions = {
 
 export type BroochMaterialController = {
   bindMeshes(meshes: readonly AbstractMesh[]): void;
-  update(cameraPosition: Vector3): void;
+  update(cameraPosition: Vector3, elapsed?: number): void;
+  setBacklightEnabled?(enabled: boolean): void;
+  setBacklightIntensity?(intensity: number): void;
+  getBacklightState?(): { enabled: boolean; intensity: number };
   dispose(): void;
 };
+
+export async function loadUnpremultipliedBitmap(
+  url: string,
+  signal?: AbortSignal
+): Promise<ImageBitmap | undefined> {
+  if (typeof createImageBitmap !== "function" || typeof fetch !== "function") {
+    return undefined;
+  }
+  signal?.throwIfAborted();
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch Plique-à-jour texture ${url}: ${response.status}`);
+  }
+  const blob = await response.blob();
+  signal?.throwIfAborted();
+  return createImageBitmap(blob, {
+    premultiplyAlpha: "none",
+    colorSpaceConversion: "none"
+  });
+}
 
 function createDataTexture(
   scene: Scene,
   url: string,
   name: string,
   wrapU: number,
-  wrapV: number
+  wrapV: number,
+  bitmap?: ImageBitmap
 ): Texture {
-  const tex = new Texture(url, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+  const tex = bitmap
+    ? new Texture(url, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE, null, null, bitmap)
+    : new Texture(url, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
   tex.name = name;
   tex.gammaSpace = false;
   tex.wrapU = wrapU;
@@ -73,11 +122,189 @@ function createDataTexture(
 export function createBroochMaterialSystem(
   options: BroochMaterialSystemOptions
 ): BroochMaterialController {
-  const { scene, textures, reflectionProbe, postProcessing, shaderStyle = "brooch-vitreous" } = options;
+  const {
+    scene,
+    textures,
+    pliqueBitmaps,
+    pliqueConfig,
+    reflectionProbe,
+    postProcessing,
+    shaderStyle = "brooch-vitreous"
+  } = options;
 
   const fallbackCube = reflectionProbe.texture
     ? null
     : createUnitySolidColorCubemapTexture(scene, new Color3(0.85, 0.85, 0.85));
+
+  if (shaderStyle === "plique-a-jour") {
+    registerPliqueAJourShader();
+
+    const fallbackBlack = createUnityDefaultBlackTexture(scene);
+    const inkTex = textures.pliqueInkTextureUrl
+      ? createDataTexture(
+          scene,
+          textures.pliqueInkTextureUrl,
+          "enamel-plique-ink",
+          Texture.CLAMP_ADDRESSMODE,
+          Texture.CLAMP_ADDRESSMODE,
+          pliqueBitmaps?.ink
+        )
+      : null;
+    const frontTex = textures.pliqueFrontTextureUrl
+      ? createDataTexture(
+          scene,
+          textures.pliqueFrontTextureUrl,
+          "enamel-plique-front",
+          Texture.CLAMP_ADDRESSMODE,
+          Texture.CLAMP_ADDRESSMODE,
+          pliqueBitmaps?.front
+        )
+      : null;
+    const backTex = textures.pliqueBackTextureUrl
+      ? createDataTexture(
+          scene,
+          textures.pliqueBackTextureUrl,
+          "enamel-plique-back",
+          Texture.CLAMP_ADDRESSMODE,
+          Texture.CLAMP_ADDRESSMODE,
+          pliqueBitmaps?.back
+        )
+      : null;
+    const dataTex = textures.pliqueDataTextureUrl
+      ? createDataTexture(
+          scene,
+          textures.pliqueDataTextureUrl,
+          "enamel-plique-data",
+          Texture.CLAMP_ADDRESSMODE,
+          Texture.CLAMP_ADDRESSMODE,
+          pliqueBitmaps?.data
+        )
+      : null;
+    const glassTex = textures.pliqueGlassTextureUrl
+      ? createDataTexture(
+          scene,
+          textures.pliqueGlassTextureUrl,
+          "enamel-plique-glass",
+          Texture.CLAMP_ADDRESSMODE,
+          Texture.CLAMP_ADDRESSMODE,
+          pliqueBitmaps?.glass
+        )
+      : null;
+
+    const bodyMaterial = new ShaderMaterial(
+      "enamel-plique-a-jour-body-mat",
+      scene,
+      ENAMEL_PLIQUE_SHADER_NAME,
+      {
+        attributes: [...ENAMEL_PLIQUE_ATTRIBUTES],
+        uniforms: [...ENAMEL_PLIQUE_UNIFORMS],
+        samplers: [...ENAMEL_PLIQUE_SAMPLERS]
+      }
+    );
+    bodyMaterial.backFaceCulling = true;
+    bodyMaterial.alphaMode = Constants.ALPHA_DISABLE;
+    bodyMaterial.setTexture("reflectionTex", reflectionProbe.texture ?? fallbackCube!);
+    bodyMaterial.setTexture("inkTex", inkTex ?? fallbackBlack);
+    bodyMaterial.setTexture("frontTex", frontTex ?? fallbackBlack);
+    bodyMaterial.setTexture("backTex", backTex ?? fallbackBlack);
+    bodyMaterial.setTexture("dataTex", dataTex ?? fallbackBlack);
+    bodyMaterial.setTexture("glassTex", glassTex ?? fallbackBlack);
+    const cfg = resolvePliqueAJourConfig(pliqueConfig);
+    bodyMaterial.setFloat("broochScale", BROOCH_UNIT_SCALE);
+    bodyMaterial.setFloat("unitsPerBlenderUnit", cfg.unitsPerBlenderUnit);
+    bodyMaterial.setVector2("uvSpan", new Vector2(cfg.uvSpan[0], cfg.uvSpan[1]));
+    bodyMaterial.setVector4(
+      "bodyParams",
+      new Vector4(cfg.halfThickness, cfg.heightDecode[0], cfg.heightDecode[1], cfg.reliefBounds[0])
+    );
+    bodyMaterial.setVector4(
+      "windowParams",
+      new Vector4(cfg.windowPlanes[0], cfg.windowPlanes[1], cfg.reliefBounds[1], 0)
+    );
+    for (let i = 0; i < 4; i += 1) {
+      const clutch = cfg.clutches[i];
+      bodyMaterial.setVector4(
+        `clutch${i}`,
+        clutch ? new Vector4(clutch.x, clutch.y, clutch.radius, 1) : new Vector4(0, 0, 1, 0)
+      );
+    }
+    bodyMaterial.setFloat("reflectionSpecularScale", reflectionProbe.enabled ? reflectionProbe.specularScale : 1);
+    bodyMaterial.setFloat("reflectionSrgb", reflectionProbe.srgbDecode ? 1 : 0);
+    bodyMaterial.setFloat("reflectionMipScale", reflectionProbe.specularMipScale);
+    bodyMaterial.setFloat("reflectionMipBias", reflectionProbe.specularMipBias);
+    bodyMaterial.setFloat("reflectionCubeSize", reflectionProbe.specularCubeSize);
+    bodyMaterial.setFloat("reflectionLodGenerationScale", reflectionProbe.specularLodGenerationScale);
+    bodyMaterial.setFloat("backlightPower", cfg.backlightPower);
+    bodyMaterial.setFloat("lampPosition", cfg.lampPosition);
+    bodyMaterial.setFloat("outputLinear", 1);
+
+    let backlightEnabled = cfg.backlightPower > 0.01;
+    let backlightIntensity = cfg.backlightPower > 0 ? Math.min(1.5, cfg.backlightPower) : 1;
+    let backlightPower = backlightEnabled ? backlightIntensity : 0;
+    let lastElapsed: number | null = null;
+
+    const syncUniforms = (cameraPosition: Vector3, elapsed?: number) => {
+      if (typeof elapsed === "number") {
+        const dt = lastElapsed === null ? 0.016 : Math.min(Math.max(elapsed - lastElapsed, 0), 0.09);
+        lastElapsed = elapsed;
+        const target = backlightEnabled ? backlightIntensity : 0;
+        if (Math.abs(backlightPower - target) > 0.0001) {
+          const step = dt * 2.5;
+          backlightPower =
+            backlightPower < target
+              ? Math.min(target, backlightPower + step)
+              : Math.max(target, backlightPower - step);
+        } else {
+          backlightPower = target;
+        }
+      }
+      bodyMaterial.setVector3("cameraPosition", cameraPosition);
+      bodyMaterial.setFloat("backlightPower", backlightPower);
+      bodyMaterial.setFloat("outputLinear", postProcessing.linearOutputActive ? 1 : 0);
+    };
+
+    syncUniforms(Vector3.Zero());
+
+    return {
+      bindMeshes(meshes) {
+        for (const mesh of meshes) {
+          if (mesh.getTotalVertices() === 0) continue;
+          mesh.material = bodyMaterial;
+        }
+      },
+      update(cameraPosition, elapsed) {
+        syncUniforms(cameraPosition, elapsed);
+      },
+      setBacklightEnabled(enabled: boolean) {
+        backlightEnabled = Boolean(enabled);
+      },
+      setBacklightIntensity(intensity: number) {
+        if (!Number.isFinite(intensity)) return;
+        backlightIntensity = Math.min(1.5, Math.max(0, intensity));
+        if (backlightEnabled) {
+          backlightPower = backlightIntensity;
+        }
+      },
+      getBacklightState() {
+        return { enabled: backlightEnabled, intensity: backlightIntensity };
+      },
+      dispose() {
+        bodyMaterial.dispose(true, false);
+        fallbackCube?.dispose();
+        inkTex?.dispose();
+        frontTex?.dispose();
+        backTex?.dispose();
+        dataTex?.dispose();
+        glassTex?.dispose();
+        fallbackBlack.dispose();
+        pliqueBitmaps?.ink?.close();
+        pliqueBitmaps?.front?.close();
+        pliqueBitmaps?.back?.close();
+        pliqueBitmaps?.data?.close();
+        pliqueBitmaps?.glass?.close();
+      }
+    };
+  }
 
   if (shaderStyle === "baked-enamel-edge") {
     registerBakedEnamelEdgeShader();

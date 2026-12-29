@@ -1,4 +1,5 @@
 import { BLOCK_CATEGORY } from "../categories/acrylic-block/catalog";
+import type { ClearCardMetalPreset } from "../categories/clear-card/types";
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
 import {
@@ -11,6 +12,7 @@ import type { CardDetail, CardDetailResult, CardMaterialCollection } from "./car
 export type GoodzCategoryId =
   | "batchi"
   | "enamel_pin"
+  | "clear_card"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
@@ -38,6 +40,21 @@ export function mapCardTypeToCategoryId(
     }
   }
   return categoryId;
+}
+
+const CLEAR_CARD_METAL_PRESET_NAMES = new Set<ClearCardMetalPreset>([
+  "gold",
+  "silver",
+  "rose-gold",
+  "champagne",
+  "gunmetal",
+  "holo-silver"
+]);
+
+function resolveClearCardMetalPresetHint(value?: string): ClearCardMetalPreset | undefined {
+  if (!value) return undefined;
+  const normalized = value.trim().toLowerCase() as ClearCardMetalPreset;
+  return CLEAR_CARD_METAL_PRESET_NAMES.has(normalized) ? normalized : undefined;
 }
 
 export function buildItemFromCardDetail(
@@ -73,6 +90,19 @@ export function buildItemFromCardDetail(
       } as GoodzItem;
 
     case "enamel_pin": {
+      if (card.goodz_material === "plique-a-jour") {
+        return {
+          ...base,
+          broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+          ...(card.main_texture ? { pliqueInkTextureUrl: card.main_texture } : {}),
+          ...(card.normal_map_texture ? { pliqueFrontTextureUrl: card.normal_map_texture } : {}),
+          ...(card.normal_map_texture_back ? { pliqueBackTextureUrl: card.normal_map_texture_back } : {}),
+          ...(card.masking_ink_texture ? { pliqueDataTextureUrl: card.masking_ink_texture } : {}),
+          ...(card.refraction_pattern ? { pliqueGlassTextureUrl: card.refraction_pattern } : {}),
+          ...(card.plique_config ? { pliqueConfig: card.plique_config } : {}),
+          shaderStyle: "plique-a-jour"
+        } as GoodzItem;
+      }
       const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
       return {
         ...base,
@@ -81,6 +111,31 @@ export function buildItemFromCardDetail(
         ...(card.normal_map_texture ? { enamelNormalTextureUrl: card.normal_map_texture } : {}),
         ...(card.normal_map_texture_back ? { stampNormalTextureUrl: card.normal_map_texture_back } : {}),
         ...(card.goodz_material === "baked-enamel-edge" ? { shaderStyle: "baked-enamel-edge" } : {})
+      } as GoodzItem;
+    }
+
+    case "clear_card": {
+      const mouldUrl = card.clear_card_mould_texture ?? card.masking_ink_texture ?? undefined;
+      const effectMaskUrl = card.clear_card_effect_mask ?? card.hot_stamping_texture ?? undefined;
+      const tintMapUrl = card.clear_card_tint_map ?? card.coating_texture ?? undefined;
+      const presetHint = resolveClearCardMetalPresetHint(card.goodz_material);
+      const mergedConfig =
+        card.clear_card_config || presetHint
+          ? {
+              ...(presetHint ? { metalPreset: presetHint } : {}),
+              ...(card.clear_card_config ?? {})
+            }
+          : undefined;
+      return {
+        ...base,
+        ...(card.base_3d_web ? { modelUrl: card.base_3d_web } : {}),
+        figureTextureUrl: card.main_texture,
+        ...(card.main_texture_back ? { backFigureTextureUrl: card.main_texture_back } : {}),
+        ...(mouldUrl ? { mouldTextureUrl: mouldUrl } : {}),
+        ...(effectMaskUrl ? { effectMaskTextureUrl: effectMaskUrl } : {}),
+        ...(tintMapUrl ? { tintMapTextureUrl: tintMapUrl } : {}),
+        ...(card.clear_card_caustic_texture ? { causticPoolUrl: card.clear_card_caustic_texture } : {}),
+        ...(mergedConfig ? { clearCardConfig: mergedConfig } : {})
       } as GoodzItem;
     }
 
