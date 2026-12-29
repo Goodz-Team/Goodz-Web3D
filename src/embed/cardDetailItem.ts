@@ -71,6 +71,19 @@ export function buildItemFromCardDetail(
       } as GoodzItem;
 
     case "enamel_pin": {
+      if (card.goodz_material === "plique-a-jour") {
+        return {
+          ...base,
+          broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+          ...(card.main_texture ? { pliqueInkTextureUrl: card.main_texture } : {}),
+          ...(card.normal_map_texture ? { pliqueFrontTextureUrl: card.normal_map_texture } : {}),
+          ...(card.normal_map_texture_back ? { pliqueBackTextureUrl: card.normal_map_texture_back } : {}),
+          ...(card.masking_ink_texture ? { pliqueDataTextureUrl: card.masking_ink_texture } : {}),
+          ...(card.refraction_pattern ? { pliqueGlassTextureUrl: card.refraction_pattern } : {}),
+          ...(card.plique_config ? { pliqueConfig: card.plique_config } : {}),
+          shaderStyle: "plique-a-jour"
+        } as GoodzItem;
+      }
       const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
       return {
         ...base,

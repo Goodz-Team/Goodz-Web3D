@@ -23,6 +23,10 @@ const COPY_BY_LOCALE = {
     debugLabel: "Debug",
     layerLabel: "Effect Layer",
     effectTogglesLabel: "Effect Toggles",
+    backlightLabel: "Backlight",
+    backlightToggleAria: "Toggle Plique-à-jour backlight (L)",
+    backlightIntensityLabel: "Intensity",
+    backlightIntensityAria: "Adjust backlight intensity",
     switchLocaleLabel: "中文",
     switchLocaleAria: "Switch language to Chinese"
   },
@@ -44,6 +48,10 @@ const COPY_BY_LOCALE = {
     debugLabel: "调试",
     layerLabel: "效果分层",
     effectTogglesLabel: "效果开关",
+    backlightLabel: "背光",
+    backlightToggleAria: "开启或关闭空窗珐琅背光 (L)",
+    backlightIntensityLabel: "光源强度",
+    backlightIntensityAria: "调节背光强度",
     switchLocaleLabel: "EN",
     switchLocaleAria: "Switch language to English"
   }
@@ -82,7 +90,8 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-standee-lumia": "Lumia · Starlight Standee",
   "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee",
   "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch",
-  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge"
+  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge",
+  "demo-enamel-badge-plique-a-jour": "Plique-à-jour · Stained Glass Badge"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {

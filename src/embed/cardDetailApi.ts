@@ -6,6 +6,7 @@
  * `{ data: { success: true, card, materials } }`.
  */
 
+import type { PliqueAJourConfig } from "../categories/enamel-pin/types";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
 export type CardMaterialCollection = {
@@ -57,6 +58,8 @@ export type CardDetail = {
   brooch_mesh_url?: string | null;
   /** Optional 3-channel front relief height map (R=lettering, G=gold rim, B=enamel inlay). */
   brooch_relief_texture?: string | null;
+  /** Optional generic Plique-à-jour geometry/optical/clutch configuration for `goodz_material: "plique-a-jour"`. */
+  plique_config?: PliqueAJourConfig | null;
 };
 
 export type FetchCardDetailOptions = {
