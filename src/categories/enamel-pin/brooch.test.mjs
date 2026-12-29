@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
@@ -64,7 +64,7 @@ function assertBabylonMeshWinding(mesh) {
 }
 
 test("lite ENBP brooch binary builds a single <20k-tri front-facing mesh with closed bar-pin clasp", () => {
-  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/nmcn-brooch.bin"));
+  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/moon-tides.bin"));
   const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
   const parsed = parseBroochMeshBinary(arrayBuffer);
   assert.equal(parsed.parts.length, 1);
@@ -200,16 +200,16 @@ test("Embed SDK maps brooch_mesh_url and brooch_relief_texture on enamel_pin car
     card: {
       id: 108,
       type: "enamel_pin",
-      name: "NMCN Brooch",
-      base_img_ui: "./nmcn-brooch-thumb.png",
-      main_texture: "./nmcn-brooch-thumb.png",
-      brooch_mesh_url: "./nmcn-brooch.bin",
-      brooch_relief_texture: "./nmcn-brooch-relief.png"
+      name: "Moon Tides Brooch",
+      base_img_ui: "./moon-tides-thumb.png",
+      main_texture: "./moon-tides-thumb.png",
+      brooch_mesh_url: "./moon-tides.bin",
+      brooch_relief_texture: "./moon-tides-relief.png"
     },
     materials: null
   });
-  assert.equal(item.broochMeshUrl, "./nmcn-brooch.bin");
-  assert.equal(item.broochReliefTextureUrl, "./nmcn-brooch-relief.png");
+  assert.equal(item.broochMeshUrl, "./moon-tides.bin");
+  assert.equal(item.broochReliefTextureUrl, "./moon-tides-relief.png");
 });
 
 test("Embed SDK maps baked-enamel-edge cardDetail fields onto enamel_pin unified pipeline", () => {
@@ -217,26 +217,26 @@ test("Embed SDK maps baked-enamel-edge cardDetail fields onto enamel_pin unified
     card: {
       id: 209,
       type: "enamel_pin",
-      name: "PEGATRON 5G",
-      base_img_ui: "./pegatron-5g-thumb.png",
-      main_texture: "./pegatron-5g-thumb.png",
-      base_3d_web: "./pegatron-5g.bin",
-      masking_ink_texture: "./pegatron-5g-shade.png",
-      normal_map_texture: "./pegatron-5g-normal.png",
-      normal_map_texture_back: "./pegatron-5g-stamp.png",
+      name: "Yuzu Tanuki",
+      base_img_ui: "./yuzu-tanuki-thumb.png",
+      main_texture: "./yuzu-tanuki-thumb.png",
+      base_3d_web: "./yuzu-tanuki.bin",
+      masking_ink_texture: "./yuzu-tanuki-shade.png",
+      normal_map_texture: "./yuzu-tanuki-normal.png",
+      normal_map_texture_back: "./yuzu-tanuki-stamp.png",
       goodz_material: "baked-enamel-edge"
     },
     materials: null
   });
-  assert.equal(item.broochMeshUrl, "./pegatron-5g.bin");
-  assert.equal(item.broochReliefTextureUrl, "./pegatron-5g-shade.png");
-  assert.equal(item.enamelNormalTextureUrl, "./pegatron-5g-normal.png");
-  assert.equal(item.stampNormalTextureUrl, "./pegatron-5g-stamp.png");
+  assert.equal(item.broochMeshUrl, "./yuzu-tanuki.bin");
+  assert.equal(item.broochReliefTextureUrl, "./yuzu-tanuki-shade.png");
+  assert.equal(item.enamelNormalTextureUrl, "./yuzu-tanuki-normal.png");
+  assert.equal(item.stampNormalTextureUrl, "./yuzu-tanuki-stamp.png");
   assert.equal(item.shaderStyle, "baked-enamel-edge");
 });
 
-test("PEGATRON 5G optimized single-part ENBP binary preserves all 6 materials, 4 clasp items, and outward winding", () => {
-  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/pegatron-5g.bin"));
+test("Yuzu Tanuki ENBP preserves RGB555 enamel colors, copper, clasp parts and outward winding", () => {
+  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/yuzu-tanuki.bin"));
   const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
   const parsed = parseBroochMeshBinary(arrayBuffer);
   assert.equal(parsed.parts.length, 1);
@@ -249,44 +249,57 @@ test("PEGATRON 5G optimized single-part ENBP binary preserves all 6 materials, 4
     assert.equal(meshes.length, 1);
 
     const [mesh] = meshes;
-    const totalTris = (mesh.getIndices()?.length ?? 0) / 3;
+    const indices = mesh.getIndices();
+    const totalTris = indices.length / 3;
     assertBabylonMeshWinding(mesh);
 
     const matIds = new Set();
+    const colors = new Set();
     const itemIds = new Set();
     let reverseSatinPosZ = 0;
-    let onyxLacquerNegZ = 0;
-    let inlaidLettersNegZ = 0;
-    let brushedFrontNegZ = 0;
+    let copperNegZ = 0;
+    let enamelNegZ = 0;
+    let baseZ = -Infinity;
+    let deepestPaintZ = -Infinity;
 
+    const pos = mesh.getVerticesData("position");
     const uv2 = mesh.getVerticesData("uv2");
     const nor = mesh.getVerticesData("normal");
-    assert.ok(uv2 && nor, "PEGATRON mesh must store material kind in uv2.x and item id in uv2.y");
+    assert.ok(uv2 && nor, "Yuzu Tanuki mesh must store material kind in uv2.x and item id in uv2.y");
 
     for (let i = 0; i < uv2.length; i += 2) {
       const vi = i / 2;
-      const kind = Math.round(uv2[i]);
-      const item = Math.round(uv2[i + 1]);
+      const kind = uv2[i];
+      const item = uv2[i + 1];
       const nz = nor[vi * 3 + 2];
-      matIds.add(kind);
       itemIds.add(item);
+      if (kind >= 0x8000) {
+        assert.equal(item, 0, "Colored enamel belongs to the badge body");
+        deepestPaintZ = Math.max(deepestPaintZ, pos[vi * 3 + 2]);
+        colors.add(kind & 0x7fff);
+        if (nz < -0.5) enamelNegZ += 1;
+        continue;
+      }
+      matIds.add(kind);
       if (kind === 1 && nz > 0.9) reverseSatinPosZ += 1;
-      if (kind === 2 && nz < -0.5) onyxLacquerNegZ += 1;
-      if (kind === 3 && nz < -0.5) inlaidLettersNegZ += 1;
-      if (kind === 4 && nz < -0.9) brushedFrontNegZ += 1;
+      if (kind === 6 && nz < -0.5) copperNegZ += 1;
+      // The front faces -Z, so the rearmost flat copper surface is the base beneath the lacquer pools.
+      if (kind === 6 && nz === -1) baseZ = Math.max(baseZ, pos[vi * 3 + 2]);
     }
 
-    assert.ok(totalTris >= 90000 && totalTris <= 105000, `Expected optimized single-part ~98k triangles (lossless metal + normal-baked enamel), got ${totalTris}`);
-    for (const expectedKind of [0, 1, 2, 3, 4, 5]) {
-      assert.ok(matIds.has(expectedKind), `Expected material kind ${expectedKind} in PEGATRON 5G badge mesh`);
-    }
-    for (const expectedItem of [0, 1, 2, 3]) {
-      assert.ok(itemIds.has(expectedItem), `Expected part item ${expectedItem} (body/pin/wings/clutch)`);
+    assert.ok(totalTris >= 50000 && totalTris <= 100000, `Expected 50k-100k triangles, got ${totalTris}`);
+    assert.deepEqual(matIds, new Set([0, 1, 5, 6]));
+    assert.deepEqual(itemIds, new Set([0, 1, 2, 3]));
+    assert.equal(colors.size, 14, "Expected all 14 Yuzu Tanuki lacquer colors");
+    assert.ok(deepestPaintZ < baseZ, "The metal substrate must not cover any lacquer pool");
+    for (let i = 0; i < indices.length; i += 3) {
+      const kind = uv2[indices[i] * 2];
+      assert.equal(uv2[indices[i + 1] * 2], kind, `Mixed materials in triangle ${i / 3}`);
+      assert.equal(uv2[indices[i + 2] * 2], kind, `Mixed materials in triangle ${i / 3}`);
     }
     assert.ok(reverseSatinPosZ > 200, `frosted satin backplate (kind 1) must face +Z, got ${reverseSatinPosZ}`);
-    assert.ok(onyxLacquerNegZ > 1500, `optimized onyx lacquer (kind 2) must face -Z, got ${onyxLacquerNegZ}`);
-    assert.ok(inlaidLettersNegZ > 1000, `recessed PEGATRON letters (kind 3) must face -Z, got ${inlaidLettersNegZ}`);
-    assert.ok(brushedFrontNegZ > 100, `brushed champagne front tablet (kind 4) must face -Z, got ${brushedFrontNegZ}`);
+    assert.ok(copperNegZ > 1000, `copper rims (kind 6) must face -Z, got ${copperNegZ}`);
+    assert.ok(enamelNegZ > 1500, `colored enamel must face -Z, got ${enamelNegZ}`);
 
     scene.dispose();
   } finally {
@@ -294,7 +307,7 @@ test("PEGATRON 5G optimized single-part ENBP binary preserves all 6 materials, 4
   }
 });
 
-test("baked-enamel #edge shader and catalog use unified HDR samplerCube reflection probe + high-poly meniscus normal map", () => {
+test("baked enamel supports the shared HDR probe, meniscus normals, legacy enamel and RGB555 inlays", () => {
   assert.equal(ENAMEL_BAKED_EDGE_SAMPLERS.length, 4);
   const src = getBakedEnamelEdgeFragmentShaderSource();
 
@@ -306,6 +319,13 @@ test("baked-enamel #edge shader and catalog use unified HDR samplerCube reflecti
   assert.match(src, /uniform sampler2D shadeTex;/);
   assert.match(src, /uniform sampler2D enamelNormalTex;/);
   assert.match(src, /uniform sampler2D stampTex;/);
+  assert.match(src, /bool colored = vKind >= 32767\.5/);
+  assert.match(src, /int kind = colored \? 2 : int\(floor\(vKind \+ 0\.5\)\)/);
+  assert.match(src, /kind == 2 \|\| kind == 3/);
+  assert.match(src, /if \(kind == 6\)\s*\{\s*gold = vec3\([^)]+\);\s*\}/);
+  assert.match(src, /srgbToLinear\(rgb \/ 31\.0\)/);
+  assert.match(src, /c = \(lacquer \+ vec3\(0\.865, 0\.93, 1\.02\) \* a \* mix\(spec, 0\.64, f\)\)/);
+  assert.doesNotMatch(src, /\bglint\b/);
   assert.doesNotMatch(src, /studioTex/);
   assert.match(src, /smoothstep\(2\.0,\s*9\.0,\s*d\)/);
   assert.match(src, /pow\(max\(c,\s*vec3\(0\.0\)\),\s*vec3\(1\.315\)\)/);
@@ -319,14 +339,26 @@ test("baked-enamel #edge shader and catalog use unified HDR samplerCube reflecti
     ENAMEL_PIN_CATEGORY.sharedAssets.textures.reflectionProbeUrl.includes("ReflectionProbe_BroochStudio.exr"),
     "ENAMEL_PIN_CATEGORY must share ReflectionProbe_BroochStudio.exr across all enamel pin items"
   );
-  const pegatron = ENAMEL_PIN_CATEGORY.items.find((it) => it.id === "demo-enamel-badge-pegatron-5g");
-  assert.ok(pegatron, "ENAMEL_PIN_CATEGORY must include demo-enamel-badge-pegatron-5g");
-  assert.equal(pegatron.shaderStyle, "baked-enamel-edge");
-  assert.equal(pegatron.reflectionProbeUrl, undefined, "PEGATRON 5G should reuse shared brooch studio probe");
-  assert.ok(
-    pegatron.broochReliefTextureUrl && pegatron.enamelNormalTextureUrl && pegatron.stampNormalTextureUrl,
-    "PEGATRON 5G item must register unified relief/enamelNormal/stampNormal texture URLs"
-  );
+});
+
+test("Moon Tides and Yuzu Tanuki use the correct shader and local assets", () => {
+  const moon = ENAMEL_PIN_CATEGORY.items.find((it) => it.id === "demo-enamel-brooch-moon-tides");
+  const tanuki = ENAMEL_PIN_CATEGORY.items.find((it) => it.id === "demo-enamel-badge-yuzu-tanuki");
+  assert.ok(moon && tanuki);
+  assert.equal(moon.shaderStyle ?? "brooch-vitreous", "brooch-vitreous");
+  assert.equal(tanuki.shaderStyle, "baked-enamel-edge");
+  const urls = Object.values(ENAMEL_PIN_CATEGORY.sharedAssets.textures);
+  for (const item of [moon, tanuki]) {
+    assert.equal(item.reflectionProbeUrl, undefined);
+    urls.push(item.thumbnailUrl, item.broochMeshUrl, item.broochReliefTextureUrl);
+  }
+  urls.push(tanuki.enamelNormalTextureUrl, tanuki.stampNormalTextureUrl);
+  for (const url of urls) {
+    assert.ok(url, "Missing enamel pin asset URL");
+    const { pathname } = new URL(url, "https://localhost");
+    const file = statSync(resolve("public", `.${pathname}`));
+    assert.ok(file.isFile() && file.size > 0, `Expected a non-empty asset at ${pathname}`);
+  }
 });
 
 test("Embed SDK maps plique-a-jour cardDetail fields and generic plique_config onto enamel_pin unified pipeline", () => {

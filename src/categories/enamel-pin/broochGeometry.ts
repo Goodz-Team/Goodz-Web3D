@@ -14,7 +14,7 @@ const BROOCH_TARGET_RADIUS = 0.36;
 export const BROOCH_CENTER_Z_OFFSET = 0.305;
 export const BROOCH_UNIT_SCALE = (BROOCH_TARGET_RADIUS * 1.015) / 2.185;
 
-/** Relief map world-space domain in Blender (x, z) coordinates matching `nmcn-brooch-relief.png`. */
+/** Relief map sampling bounds in Blender's (x, z) plane. */
 export const BROOCH_RELIEF_DOMAIN = {
   centerX: 0.0,
   centerZ: -0.305,

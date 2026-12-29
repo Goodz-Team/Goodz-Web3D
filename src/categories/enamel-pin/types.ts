@@ -43,7 +43,7 @@ export type PliqueAJourConfig = {
 export type EnamelPinItem = CatalogItemBase & {
   /** Packed ENBP static brooch/badge mesh binary. */
   broochMeshUrl: string;
-  /** Optional 3-channel front relief height map (NMCN POM) or front AO/wall-reflection shade map (baked-enamel). */
+  /** Three-channel front relief height map or baked lacquer map for occlusion and metal wall reflections. */
   broochReliefTextureUrl?: string;
   /** Optional baked high-poly front enamel meniscus normal map (`normal_map_texture` in Embed SDK). */
   enamelNormalTextureUrl?: string;

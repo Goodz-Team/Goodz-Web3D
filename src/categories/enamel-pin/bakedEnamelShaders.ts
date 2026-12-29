@@ -34,12 +34,12 @@ export const ENAMEL_BAKED_EDGE_UNIFORMS = [
  *   - Samples standard Unity 6-face linear HDR cubemap `samplerCube reflectionTex`
  *     across mirror (0.0), gloss (0.16), brushed satin (0.36), and velvety matte-frosted (0.58)
  *     roughness mip levels with highlight-only roll-off preserving luminous 18K midtones
- *   - Reconstructs exact 177k-tri high-poly concave meniscus normals from 2048px
- *     `enamelNormalTex` on a lightweight single-part decimated ENBP mesh
+ *   - Uses the 2048px `enamelNormalTex` to reconstruct concave lacquer edges on a single-part ENBP mesh.
  *   - Preserves exact frosted backplate grain, ray-cast clutch shadow & radial AO,
  *     side mold-line polish, reverse metallic perimeter border, and embossed clutch insert
  *
- *   uv2.x encodes `kind` (0..5), uv2.y encodes `item` (0=badge body, 1=pin, 2=spring/wings, 3=clutch/insert).
+ *   When the high bit of uv2.x is set, the lower 15 bits hold the RGB555 lacquer color.
+ *   Otherwise, uv2.x holds the material ID. uv2.y identifies the body or clasp component.
  */
 export function registerBakedEnamelEdgeShader() {
   Effect.ShadersStore[`${ENAMEL_BAKED_EDGE_SHADER_NAME}VertexShader`] = `
@@ -60,8 +60,7 @@ varying float vKind;
 varying float vItem;
 
 void main(void) {
-  // Recover right-handed millimeter badge coordinates (+X right, +Y up, +Z front)
-  // matching pack-pegatron-5g-assets.py (MM_PER_BLENDER_UNIT = 7.5).
+  // Restore right-handed coordinates in millimeters using the same scale as build-yuzu-tanuki.py.
   float invMmScale = 7.5 / max(broochScale, 1.0e-5);
   vRefPosMm = vec3(position.x, position.y, -position.z) * invMmScale;
   vRefLocalNormal = normalize(vec3(normal.x, normal.y, -normal.z));
@@ -170,7 +169,8 @@ float calibrateProbeRadiance(float lum) {
 
 void main(void) {
   vec3 p = vRefPosMm;
-  int kind = int(floor(vKind + 0.5));
+  bool colored = vKind >= 32767.5;
+  int kind = colored ? 2 : int(floor(vKind + 0.5));
   int item = int(floor(vItem + 0.5));
 
   // Orthonormal right-handed rotation matrix mapping reference local space -> reference world space
@@ -192,7 +192,7 @@ void main(void) {
   vec3 localBaseN = normalize(vRefLocalNormal);
   vec2 uv2 = vec2(0.5) + vec2(p.x, -p.y) / 32.0;
 
-  // Reconstruct exact 177k-tri baked concave meniscus normal on decimated front enamel mesh
+  // Decode the baked meniscus normals.
   if (enamel && hasEnamelNormalMap > 0.5 && localBaseN.z > 0.25) {
     vec3 nSamp = texture2D(enamelNormalTex, clamp(uv2, 0.0005, 0.9995)).rgb;
     vec2 sEnc = nSamp.rg * 2.0 - 1.0;
@@ -287,7 +287,14 @@ void main(void) {
     float spec = (kind == 2) ? 0.0215 : 0.014;
     vec3 ray = rotT * R;
     float curvature = 1.0 - smoothstep(0.855, 1.0, localN.z);
-    c = (vec3(0.002, 0.0024, 0.0036) + vec3(0.865, 0.93, 1.02) * a * mix(spec, 0.64, f)) * (1.0 - 0.89 * ao);
+    vec3 lacquer = vec3(0.002, 0.0024, 0.0036);
+    if (colored) {
+      // Invert the original tone mapping for RGB555 colors. Clamp the denominator to keep white channels finite.
+      vec3 rgb = mod(floor((vKind + 0.5) / vec3(1024.0, 32.0, 1.0)), 32.0);
+      vec3 base = srgbToLinear(rgb / 31.0);
+      lacquer = pow(0.70 * base / max(1.0 - base, vec3(0.05)), vec3(1.0 / 1.315));
+    }
+    c = (lacquer + vec3(0.865, 0.93, 1.02) * a * mix(spec, 0.64, f)) * (1.0 - 0.89 * ao);
     if (kind == 2) {
       vec2 shift = vec2(ray.x, -ray.y) * 0.30 / (32.0 * max(0.12, ray.z));
       float edge = texture2D(shadeTex, uv2 + shift).g * smoothstep(0.02, 0.55, ray.z);
@@ -312,6 +319,9 @@ void main(void) {
     }
     if (satin) {
       gold = vec3(1.0, 0.674, 0.268);
+    }
+    if (kind == 6) {
+      gold = vec3(1.0, 0.38, 0.145);
     }
     vec3 refl = mix(gold, vec3(1.0), f * 0.81);
     if (item == 0) {

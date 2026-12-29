@@ -1,14 +1,6 @@
-"""Builds the lightweight WebGL brooch mesh (`nmcn-brooch.bin`, ~16-18k triangles,
-single static closed-clasp assembly) and its 2048x2048 3-channel exact-EDT relief map
-(`nmcn-brooch-relief.png`) for raised gold lettering and the black vitreous enamel shield.
-
-Run: `python scripts/build-nmcn-brooch-lite.py [sourceWorkDir]`
-"""
-import json
+"""Run python scripts/build-moon-tides.py to generate the Moon Tides brooch and relief map. Requires NumPy, Pillow and SciPy."""
 import math
-import os
 import struct
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,9 +8,6 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIR = Path(
-    sys.argv[1] if len(sys.argv) > 1 else r"D:\workspace\codex\p\2026-12-28\360\work"
-)
 DEMO_OUT_DIR = ROOT / "public" / "assets" / "demo" / "enamel-pin"
 DEMO_OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -268,29 +257,22 @@ class MeshCollector:
 # 2. Analytical low-poly Medallion (hull + stepped circular ring)
 # ---------------------------------------------------------------------------
 def build_hull_edge():
-    a = math.radians(16.0)
-    b = math.radians(42.0)
+    # The shoulders curve inward, then flare out into a lower arc parallel to the orbit.
+    a = math.radians(127.0)
+    b = math.radians(30.0)
     edge = [
         np.array([-1.88 * math.sin(t), 1.88 * math.cos(t)], dtype=np.float64)
-        for t in seq(0.0, math.pi * 0.5 + a, 28)
+        for t in seq(0.0, a, 36)
     ]
     edge += cubic_path(
         [
             edge[-1],
-            (-1.789, -0.592, -2.038, -1.006, -2.038, -1.244, 12),
-            (
-                -2.038,
-                -1.408,
-                -1.97,
-                -1.519,
-                -2.49 * math.cos(b),
-                -2.49 * math.sin(b),
-                8,
-            ),
+            (-1.415, -1.245, -1.625, -1.273, -1.625, -1.416, 12),
+            (-1.625, -1.470, -1.580, -1.533, -1.79 * math.cos(b), -1.595, 6),
         ]
     )[1:]
     edge.extend(
-        np.array([-2.49 * math.cos(t), -2.49 * math.sin(t)], dtype=np.float64)
+        np.array([-1.79 * math.cos(t), -0.70 - 1.79 * math.sin(t)], dtype=np.float64)
         for t in seq(b, math.pi * 0.5, 18)[1:]
     )
     return edge + [np.array([-p[0], p[1]], dtype=np.float64) for p in edge[-2:0:-1]]
@@ -313,6 +295,7 @@ def add_loft(
     profile,
     cap_center_xz=(0.0, -0.305),
     crease_deg=35.0,
+    cap_rise=0.0,
 ):
     n = len(edge)
     verts = []
@@ -360,7 +343,7 @@ def add_loft(
     # Top cap (profile[-1], front-facing -Y in Blender)
     last = (len(profile) - 1) * n
     c1_idx = len(verts)
-    verts.append((cap_center_xz[0], float(-profile[-1][1]), cap_center_xz[1]))
+    verts.append((cap_center_xz[0], float(-profile[-1][1] - cap_rise), cap_center_xz[1]))
     m1 = profile[-1][2]
     for i in range(n):
         j = (i + 1) % n
@@ -368,6 +351,17 @@ def add_loft(
         mats.append(m1)
 
     mc.add_mesh(verts, tris, mats, crease_deg=crease_deg, flip_if_inward=False, closed_solid=True)
+
+
+def add_star(mc, x, z, width, height, depth):
+    # Four concave arcs outline the star. Its raised center lets each facet catch the light in turn.
+    rays = np.array([(width, 0), (0, height), (-width, 0), (0, -height)])
+    shape = [a * (1 - t) ** 2 + b * t ** 2
+             for a, b in zip(rays, np.roll(rays, -1, axis=0))
+             for t in seq(0.0, 1.0, 6)[:-1]]
+    add_loft(mc, np.array(shape) + [x, z], shape, [
+        (0, depth - 0.025, 0), (0, depth + 0.009, 0), (-0.12, depth + 0.016, 0)
+    ], cap_center_xz=(x, z), crease_deg=19.0, cap_rise=0.028)
 
 
 def build_medallion(mc: MeshCollector):
@@ -388,14 +382,12 @@ def build_medallion(mc: MeshCollector):
         (0.054, 0.084, 2),
         (0.063, 0.0945, 2),
         (0.085, 0.101, 2),
-        (0.122, 0.1042, 2),
-        (0.154, 0.1050, 2),
+        (0.105, 0.1050, 2),
     ]
-    add_loft(mc, edge, ns, hull_profile, cap_center_xz=(0.0, -0.305), crease_deg=34.0)
+    add_loft(mc, edge, ns, hull_profile, cap_center_xz=(0.0, -1.14), crease_deg=34.0)
 
-    # 2. Inner stepped circular gold rim (mat 0), blue inscription reservoir (mat 2),
-    #    and central satin yellow-gold field (mat 3)
-    ring_n = 104
+    # Polished gold rims frame the blue enamel ring around the satin gold disc.
+    ring_n = 112
     ring = [
         np.array([math.cos(t), math.sin(t)], dtype=np.float64)
         for t in seq(0.0, math.tau, ring_n)[:-1]
@@ -415,11 +407,14 @@ def build_medallion(mc: MeshCollector):
         (1.792, 0.1295, 2),
         (1.720, 0.1322, 2),
         (1.580, 0.1330, 2),
-        (1.430, 0.1318, 2),
-        (1.370, 0.1290, 2),
-        (1.350, 0.1230, 2),
-        (1.343, 0.116, 2),
-        (1.341, 0.124, 3),
+        (1.465, 0.1318, 2),
+        (1.430, 0.1290, 2),
+        (1.411, 0.116, 2),
+        (1.405, 0.141, 0),
+        (1.392, 0.150, 0),
+        (1.370, 0.151, 0),
+        (1.355, 0.147, 0),
+        (1.346, 0.131, 0),
         (1.335, 0.1375, 3),
         (1.320, 0.1418, 3),
         (1.280, 0.142, 3),
@@ -432,6 +427,10 @@ def build_medallion(mc: MeshCollector):
         cap_center_xz=(0.0, 0.0),
         crease_deg=36.0,
     )
+    for x, z in [(0, 1.616), (0, -1.616), (-1.616, 0), (1.616, 0)]:
+        add_star(mc, x, z, 0.154, 0.174, 0.133)
+    add_star(mc, 0, -2.151, 0.192, 0.224, 0.105)
+    add_star(mc, 0.36, 0.410, 0.134, 0.155, 0.153)
 
 
 # ---------------------------------------------------------------------------
@@ -870,147 +869,102 @@ def build_bar_pin_clasp(mc: MeshCollector):
 
 
 # ---------------------------------------------------------------------------
-# 4. Exact-EDT 2048x2048 3-Channel Front Relief Map (Letters + Shield/Lamp)
+# 4. Moon Tides relief map (R = gold on blue enamel, G = polished trim on the gold disc, B = black enamel)
 # ---------------------------------------------------------------------------
-def rasterize_even_odd_mask(polygons, size: int) -> np.ndarray:
-    """Renders closed 2D Blender (x, z) polygons into a boolean mask at `size x size`
-    using exact even-odd fill parity (preserving holes in O, D, R, A, B, shield rim, lamp handle)."""
-    half = RELIEF_SPAN * 0.5
-    u0 = RELIEF_CENTER_X - half
-    z1 = RELIEF_CENTER_Z + half
+def chapter_ring():
+    # Place two long ticks and five beads per quadrant, reserving the cardinal points for raised stars.
+    marks = []
+    for i in range(32):
+        if i % 8 == 0:
+            continue
+        a = math.tau * i / 32
+        c, s = math.cos(a), math.sin(a)
+        if i % 8 in (3, 5):
+            marks.append([((1.61 + r) * c - w * s, (1.61 + r) * s + w * c)
+                          for r, w in [(-0.12, -0.018), (0.12, -0.018), (0.12, 0.018), (-0.12, 0.018)]])
+        else:
+            marks.append(arc2d(1.61 * c, 1.61 * s, 0.029, 0, 360, 32))
+
+    # Keep the comet tails on the lower arc clear of the raised star in the middle.
+    for sign in (-1, 1):
+        for path in [
+            [(0.27, -2.09), (0.66, -2.04, 1.02, -1.88, 1.34, -1.60),
+             (1.10, -1.90, 0.62, -2.14, 0.27, -2.09)],
+            [(0.27, -2.17), (0.54, -2.11, 0.84, -2.06, 1.08, -1.90),
+             (0.88, -2.09, 0.50, -2.18, 0.27, -2.17)],
+        ]:
+            marks.append([(x * sign, z) for x, z in cubic_path(path)])
+    return marks
+
+
+def moon_and_stars():
+    # Draw in the front artwork's coordinate system, then map all paths to the gold disc.
+    moon = [
+        (616, 221), (429, 211, 282, 364, 282, 545, 72),
+        (282, 725, 428, 867, 606, 867, 72),
+        (746, 867, 868, 777, 919, 656, 64),
+        (871, 734, 784, 782, 687, 782, 60),
+        (525, 782, 393, 650, 393, 488, 72),
+        (393, 360, 486, 250, 616, 221, 72),
+    ]
+    polar_star = [
+        (724, 232), (746, 385), (811, 332), (757, 400),
+        (893, 427), (758, 444), (815, 516), (744, 458),
+        (724, 615), (703, 458), (627, 524), (688, 444),
+        (541, 427), (688, 403), (628, 332), (702, 385),
+    ]
+    spark = [(0, -24), (4, -10, 9, -4, 21, 0), (9, 4, 4, 10, 0, 24),
+             (-4, 10, -9, 4, -21, 0), (-9, -4, -4, -10, 0, -24)]
+    paths = [cubic_path(moon), polar_star, arc2d(928, 500, 10, 0, 360, 32)]
+    for x, y in [(549, 341), (817, 670)]:
+        paths.append([(x + u, y + v) for u, v in cubic_path(spark)])
+    # Taper both ends of the tilted ellipse and leave a gap on either side of the satellite.
+    angle = np.linspace(196, -47, 244)
+    t = np.radians(angle)
+    center = np.array([628 + 321 * np.cos(t) + 16 * np.sin(t),
+                       618 - 108 * np.cos(t) + 50 * np.sin(t)]).T
+    width = np.minimum(4.4, np.minimum((196 - angle) * 0.2, (angle + 47) * 0.35))
+    edge = np.column_stack((np.cos(t), np.sin(t))) * width[:, None]
+    orbit = [np.concatenate([(center + edge)[s], (center - edge)[s][::-1]])
+             for s in (angle >= -5, angle <= -24)]
+
+    def to_gold_disc(lines):
+        return [(np.array(path) - [620, 540]) * [0.00348, -0.00348] for path in lines]
+
+    return to_gold_disc(paths), to_gold_disc(orbit)
+
+
+def rasterize(paths):
+    size = RELIEF_OUT_SIZE * RELIEF_SS
     scale = size / RELIEF_SPAN
-
-    # PIL's draw.polygon fills each individual polygon cleanly; XORing every polygon's
-    # interior mask reproduces exact even-odd parity across arbitrarily nested holes!
-    parity = np.zeros((size, size), dtype=np.bool_)
-    for poly in polygons:
-        if len(poly) < 3:
-            continue
-        pts_px = [((x - u0) * scale, (z1 - z) * scale) for x, z in poly]
-        xs = [p[0] for p in pts_px]
-        ys = [p[1] for p in pts_px]
-        x0 = max(0, int(math.floor(min(xs))) - 2)
-        y0 = max(0, int(math.floor(min(ys))) - 2)
-        x1 = min(size, int(math.ceil(max(xs))) + 3)
-        y1 = min(size, int(math.ceil(max(ys))) + 3)
-        if x1 <= x0 or y1 <= y0:
-            continue
-        sub = Image.new("L", (x1 - x0, y1 - y0), 0)
-        draw = ImageDraw.Draw(sub)
-        local_pts = [(px - x0, py - y0) for px, py in pts_px]
-        draw.polygon(local_pts, fill=255)
-        parity[y0:y1, x0:x1] ^= np.asarray(sub, dtype=np.uint8) > 127
-    return parity
+    center = (RELIEF_CENTER_X, RELIEF_CENTER_Z)
+    layer = Image.new("1", (size, size))
+    draw = ImageDraw.Draw(layer)
+    for path in paths:
+        points = (np.array(path) - center) * [scale, -scale] + size / 2
+        draw.polygon([tuple(p) for p in points], fill=1)
+    return np.asarray(layer)
 
 
-def quarter_round_height(signed_dist: np.ndarray, outer_offset: float, bevel_width: float) -> np.ndarray:
-    """Computes a smooth quarter-circle raised relief height in [0..1] from signed distance
-    (positive inside polygon, negative outside) with outward expansion `outer_offset`."""
-    # Transition spans [ -outer_offset, -outer_offset + bevel_width ]
-    t = np.clip((signed_dist + outer_offset) / max(bevel_width, 1e-6), 0.0, 1.0)
-    one_minus_t = 1.0 - t
-    return np.sqrt(np.maximum(0.0, 1.0 - one_minus_t * one_minus_t))
+def relief_channel(mask, outset, bevel):
+    # Supersample the rounded bevels to reduce aliasing on fine ticks at oblique angles.
+    distance = (distance_transform_edt(mask) - distance_transform_edt(~mask)) * (RELIEF_SPAN / len(mask))
+    t = np.clip((distance + outset) / bevel, 0.0, 1.0)
+    height = np.sqrt(1 - (1 - t) ** 2)
+    shape = (RELIEF_OUT_SIZE, RELIEF_SS, RELIEF_OUT_SIZE, RELIEF_SS)
+    return np.rint(height.reshape(shape).mean(axis=(1, 3)) * 255).astype(np.uint8)
 
 
 def build_relief_map():
-    hi_size = RELIEF_OUT_SIZE * RELIEF_SS  # 4096x4096
-    px_to_blender = RELIEF_SPAN / hi_size
-
-    # 1. Letters from glyphs.json (exact Blender coordinates)
-    glyphs = json.loads((SOURCE_DIR / "glyphs.json").read_text(encoding="utf-8"))
-    letter_mask = rasterize_even_odd_mask(glyphs, hi_size)
-    sd_letters = (
-        distance_transform_edt(letter_mask) - distance_transform_edt(~letter_mask)
-    ) * px_to_blender
-    # Match badge.py bevel_depth (~0.0042) outward expansion + quarter-round bevel shoulder
-    h_letters = quarter_round_height(sd_letters, outer_offset=0.0044, bevel_width=0.0048)
-
-    # 2. Shield & lamp polygons from badge.py's exact drafting trace
-    def trace_shield(points):
-        result = []
-        for col, row in cubic_path(points):
-            yy = (row - 335.0) / 0.925
-            x = (col - 213.5 + 0.055 * (row - 335.0)) / (99.0 + 0.026 * yy)
-            z = -yy / (99.2 + 0.026 * yy)
-            result.append((float(x * 0.982), float(z * 0.973 + 0.014)))
-        return result
-
-    shield_specs = [
-        # Lamp, stem and shield border (outer + inner hole)
-        [
-            (120.4, 266), (192.3, 266), (203.5, 254.4),
-            (195, 252.5, 187, 248.8, 186.2, 241.8), (253, 241.8), (269.7, 229.4),
-            (285.6, 242.3), (271.2, 255.25), (252.0, 244.9),
-            (247.0, 250.8, 238.6, 253.4, 231.4, 254.5), (242.6, 266), (314.4, 266),
-            (318, 346.7, 317.6, 436.8, 206.1, 464.8, 70),
-            (95.7, 435.4, 107, 343, 120.4, 266, 70),
-        ],
-        [
-            (126, 272.1), (195.1, 272.1), (207.9, 258.8), (226.5, 258.8),
-            (238.5, 272.1), (308.3, 272.1),
-            (311.9, 348.3, 310.7, 431.9, 206.4, 458.4, 70),
-            (103.1, 431.3, 114.6, 344.5, 126, 272.1, 70),
-        ],
-        # Lamp dome
-        [(186.6, 239.2), (188.8, 219.0, 247.0, 218.3, 253.0, 239.2, 45)],
-        # Lamp handle (outer + hole)
-        [
-            (180.5, 225.4), (178.9, 236.1, 181.9, 244.3, 185.6, 253.4),
-            (177.6, 259.2, 175.2, 246.7, 171.5, 241.2),
-            (165.2, 232.2, 168.3, 227.4, 180.5, 225.4),
-        ],
-        [(175.5, 230.7), (170.4, 231.2, 171.8, 236.5, 176.4, 239.3)],
-        # Shield upper inlay
-        [
-            (150.8, 276.1), (280.6, 276.1),
-            (274.4, 284.3, 274.4, 297.1, 256.7, 304.3),
-            (234.4, 313.3, 232.9, 338.1, 213.5, 338.1),
-            (197.6, 338.1, 195, 318.4, 177, 308.3),
-            (159.7, 298.9, 162.7, 287.9, 150.8, 276.1),
-        ],
-        # Shield left inlay
-        [
-            (130.7, 284.1),
-            (142.5, 285.6, 146.3, 306.1, 163.2, 313.6),
-            (184.7, 323, 179.6, 334.1, 196.4, 347.7),
-            (210.6, 359.2, 206.1, 367.9, 202.9, 387),
-            (198.9, 406, 206.9, 412.8, 198.7, 430),
-            (194.4, 439.1, 194.6, 443.1, 193.6, 449.9),
-            (120.2, 423.3, 118.6, 352.5, 130.7, 284.1, 70),
-        ],
-        # Shield right inlay
-        [
-            (303.5, 291.0),
-            (307.5, 361.9, 286.1, 428.8, 215.5, 449.1, 70),
-            (214.7, 433.5, 221.2, 429.8, 220.4, 412.1),
-            (219.1, 390.9, 222.6, 388.2, 222.4, 376.2),
-            (222.2, 364.8, 214.7, 352, 235.4, 341.4),
-            (248, 334.8, 251.5, 320.7, 268.1, 315.4),
-            (289.7, 308.6, 284.4, 295.8, 303.5, 291.0),
-        ],
-    ]
-    shield_polys = [trace_shield(spec) for spec in shield_specs]
-    shield_mask = rasterize_even_odd_mask(shield_polys, hi_size)
-    sd_shield = (
-        distance_transform_edt(shield_mask) - distance_transform_edt(~shield_mask)
-    ) * px_to_blender
-
-    # Engraved gold rim sits +0.010 outward around black enamel (badge.py: bevel + 0.010)
-    h_gold_rim = quarter_round_height(sd_shield, outer_offset=0.0145, bevel_width=0.0068)
-    # Raised black vitreous enamel inlay sits on top (badge.py: bevel ~ 0.0045)
-    h_onyx = quarter_round_height(sd_shield, outer_offset=0.0045, bevel_width=0.0052)
-
-    # Box-average 2x2 from 4096x4096 -> 2048x2048 for clean anti-aliased sub-pixel precision
-    def downsample2x(arr):
-        return arr.reshape(RELIEF_OUT_SIZE, 2, RELIEF_OUT_SIZE, 2).mean(axis=(1, 3))
-
-    r = np.clip(np.rint(downsample2x(h_letters) * 255.0), 0, 255).astype(np.uint8)
-    g = np.clip(np.rint(downsample2x(h_gold_rim) * 255.0), 0, 255).astype(np.uint8)
-    b = np.clip(np.rint(downsample2x(h_onyx) * 255.0), 0, 255).astype(np.uint8)
-
-    rgb = np.stack([r, g, b], axis=-1)
-    out_path = DEMO_OUT_DIR / "nmcn-brooch-relief.png"
-    Image.fromarray(rgb, mode="RGB").save(out_path, optimize=True)
+    marks = relief_channel(rasterize(chapter_ring()), 0.003, 0.021)
+    bodies, orbit = moon_and_stars()
+    inlay = rasterize(bodies)
+    rim = relief_channel(inlay, 0.028, 0.017)
+    # Expose gold where the orbit crosses the crescent and inlay black enamel where it crosses the disc.
+    onyx = relief_channel(inlay ^ rasterize(orbit), 0.002, 0.016)
+    assert marks.any() and onyx.any() and np.any(rim > onyx) and np.any(onyx > rim)
+    out_path = DEMO_OUT_DIR / "moon-tides-relief.png"
+    Image.fromarray(np.stack([marks, rim, onyx], axis=-1)).save(out_path, optimize=True)
     print(
         f"wrote {out_path.name}: {RELIEF_OUT_SIZE}x{RELIEF_OUT_SIZE} RGB, "
         f"{out_path.stat().st_size / 1024:.1f} KB"
@@ -1024,7 +978,7 @@ def main():
     build_bar_pin_clasp(mc)
     total_raw_tris = sum(len(b[3]) for b in mc.batches)
     print(f"Medallion tris: {med_tris}, Bar-pin clasp tris: {total_raw_tris - med_tris}")
-    mc.pack_enbp(DEMO_OUT_DIR / "nmcn-brooch.bin")
+    mc.pack_enbp(DEMO_OUT_DIR / "moon-tides.bin")
     build_relief_map()
 
 

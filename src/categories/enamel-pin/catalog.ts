@@ -23,22 +23,22 @@ export const ENAMEL_PIN_CATEGORY: EnamelPinCategory = {
   },
   items: [
     {
-      id: "demo-enamel-brooch-nmcn",
-      name: "蓝珐琅镀金胸针 · 别针扣",
-      code: "ENM-BROOCH-AU",
-      thumbnailUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/nmcn-brooch-thumb.png`),
-      broochMeshUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/nmcn-brooch.bin`),
-      broochReliefTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/nmcn-brooch-relief.png`)
+      id: "demo-enamel-brooch-moon-tides",
+      name: "星月轨迹 · 蓝珐琅镀金胸针",
+      code: "ENM-MOON-TIDES",
+      thumbnailUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/moon-tides-thumb.png`),
+      broochMeshUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/moon-tides.bin`),
+      broochReliefTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/moon-tides-relief.png`)
     },
     {
-      id: "demo-enamel-badge-pegatron-5g",
-      name: "PEGATRON 5G · 烤漆金属徽章",
-      code: "ENM-PEGATRON-5G",
-      thumbnailUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-thumb.png`),
-      broochMeshUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g.bin`),
-      broochReliefTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-shade.png`),
-      enamelNormalTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-normal.png`),
-      stampNormalTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/pegatron-5g-stamp.png`),
+      id: "demo-enamel-badge-yuzu-tanuki",
+      name: "柚子狸猫 · 烤漆金属徽章",
+      code: "ENM-YUZU-TANUKI",
+      thumbnailUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/yuzu-tanuki-thumb.png`),
+      broochMeshUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/yuzu-tanuki.bin`),
+      broochReliefTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/yuzu-tanuki-shade.png`),
+      enamelNormalTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/yuzu-tanuki-normal.png`),
+      stampNormalTextureUrl: assetUrl(`${DEMO_ENAMEL_ROOT}/yuzu-tanuki-stamp.png`),
       shaderStyle: "baked-enamel-edge"
     },
     {
