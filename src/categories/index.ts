@@ -2,6 +2,7 @@ import type { AcrylicItem, AcrylicSharedAssets } from "./acrylic/catalog";
 import type { BlockItem } from "./acrylic-block/catalog";
 import type { BathiItem, BathiSharedAssets } from "./bathi/catalog";
 import type { CardItem, CardSharedAssets } from "./card/catalog";
+import type { ClearCardItem, ClearCardSharedAssets } from "./clear-card/catalog";
 import type { EnamelPinItem, EnamelPinSharedAssets } from "./enamel-pin/catalog";
 import type { FilmItem, FilmSharedAssets } from "./film/catalog";
 import type { PhysicalPackItem, PhysicalPackSharedAssets } from "./physical/pack/catalog";
@@ -103,6 +104,18 @@ export async function createGoodzViewer(
           importStartedAt,
           () => import("./enamel-pin/viewer"),
           (viewerModule) => viewerModule.createEnamelPinViewer
+        );
+      }
+      case "clear_card": {
+        return createTimedCategoryViewer(
+          canvas,
+          category.id,
+          item as ClearCardItem,
+          category.sharedAssets as ClearCardSharedAssets,
+          options,
+          importStartedAt,
+          () => import("./clear-card/viewer"),
+          (viewerModule) => viewerModule.createClearCardViewer
         );
       }
       case "instant_film": {

@@ -6,6 +6,7 @@ import type { AssetUrlResolver } from "./assetUrl";
 export type CategoryId =
   | "batchi"
   | "enamel_pin"
+  | "clear_card"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"

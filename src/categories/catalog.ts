@@ -2,6 +2,7 @@ import { ACRYLIC_CATEGORY, type AcrylicCategory, type AcrylicItem } from "./acry
 import { BLOCK_CATEGORY, type BlockCategory, type BlockItem } from "./acrylic-block/catalog";
 import { BATHI_CATEGORY, type BathiCategory, type BathiItem } from "./bathi/catalog";
 import { CARD_CATEGORY, type CardCategory, type CardItem } from "./card/catalog";
+import { CLEAR_CARD_CATEGORY, type ClearCardCategory, type ClearCardItem } from "./clear-card/catalog";
 import { ENAMEL_PIN_CATEGORY, type EnamelPinCategory, type EnamelPinItem } from "./enamel-pin/catalog";
 import { FILM_CATEGORY, type FilmCategory, type FilmItem } from "./film/catalog";
 import {
@@ -16,6 +17,7 @@ import { UGC_CARD_CATEGORY, type UgcCardCategory, type UgcCardItem } from "./ugc
 export type GoodzCategory =
   | BathiCategory
   | EnamelPinCategory
+  | ClearCardCategory
   | FilmCategory
   | AcrylicCategory
   | StandeeCategory
@@ -27,6 +29,7 @@ export type GoodzCategory =
 export type GoodzItem =
   | BathiItem
   | EnamelPinItem
+  | ClearCardItem
   | FilmItem
   | AcrylicItem
   | StandeeItem
@@ -39,6 +42,7 @@ export type GoodzItem =
 export const GOODZ_CATEGORIES = [
   BATHI_CATEGORY,
   ENAMEL_PIN_CATEGORY,
+  CLEAR_CARD_CATEGORY,
   FILM_CATEGORY,
   ACRYLIC_CATEGORY,
   STANDEE_CATEGORY,

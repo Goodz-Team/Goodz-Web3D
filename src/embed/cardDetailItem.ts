@@ -10,6 +10,7 @@ import type { CardDetail, CardDetailResult, CardMaterialCollection } from "./car
 export type GoodzCategoryId =
   | "batchi"
   | "enamel_pin"
+  | "clear_card"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
@@ -94,6 +95,15 @@ export function buildItemFromCardDetail(
         ...(card.goodz_material === "baked-enamel-edge" ? { shaderStyle: "baked-enamel-edge" } : {})
       } as GoodzItem;
     }
+
+    case "clear_card":
+      return {
+        ...base,
+        figureTextureUrl: card.main_texture,
+        mouldTextureUrl: card.clear_card_mould_texture ?? card.masking_ink_texture ?? "",
+        ...(card.clear_card_caustic_texture ? { causticPoolUrl: card.clear_card_caustic_texture } : {}),
+        ...(card.clear_card_config ? { clearCardConfig: card.clear_card_config } : {})
+      } as GoodzItem;
 
     case "card":
       return {
