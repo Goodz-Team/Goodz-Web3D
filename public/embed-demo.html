@@ -496,6 +496,48 @@
               }
             })
         },
+        "enamel-pin-ice-rabbit": {
+          ja: "ピンバッジ・氷藍の霊兎（プリカジュール）",
+          label: "Enamel Pin — 冰蓝灵兔 · 空窗珐琅钥匙链",
+          detail: () =>
+            makeCardDetail({
+              id: 15,
+              type: "enamel_pin",
+              name: "冰蓝灵兔 · 空窗珐琅钥匙链",
+              front: "./assets/demo/enamel-pin/ice-rabbit-thumb.png",
+              extras: {
+                base_img_ui: "./assets/demo/enamel-pin/ice-rabbit-thumb.png",
+                base_3d_web: "./assets/demo/enamel-pin/ice-rabbit.bin",
+                refraction_pattern: "./assets/demo/enamel-pin/ice-rabbit-optical.webp",
+                normal_map_texture_back: "./assets/demo/enamel-pin/ice-rabbit-wing.webp",
+                enamel_charm_config: {
+                  modelCenter: [-91, 344, 0],
+                  primaryEnamel: {
+                    mapRotationRad: -0.21822998773,
+                    restOrigin: [-52.5, 199.5],
+                    posedOrigin: [-91.0, 194.9173456034]
+                  },
+                  secondaryEnamel: {
+                    uvCenter: [72, 418],
+                    mapRotationRad: 0.02978826494,
+                    restOrigin: [-38.0, 506.0],
+                    posedOrigin: [-38.0, 506.0]
+                  },
+                  beads: {
+                    items: [
+                      { center: [-91.0, 425.68670508, 0], radius: 49.2 },
+                      { center: [-91.0, 326.223143913, 0], radius: 49.2 }
+                    ]
+                  },
+                  bell: {
+                    center: [-144.541798942, 503.039668911, 28.726596569],
+                    innerRadius: 40.1
+                  }
+                },
+                goodz_material: "enamel-charm"
+              }
+            })
+        },
         "clear-card-moontide": {
           ja: "クリアカード・汐 Moontide",
           label: "Clear Card — 汐 · Moontide",

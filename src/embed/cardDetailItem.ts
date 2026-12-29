@@ -103,6 +103,18 @@ export function buildItemFromCardDetail(
           shaderStyle: "plique-a-jour"
         } as GoodzItem;
       }
+      if (card.goodz_material === "enamel-charm" || card.goodz_material === "ice-rabbit-enamel") {
+        const opticalUrl = card.refraction_pattern ?? card.normal_map_texture ?? undefined;
+        const secondaryOpticalUrl = card.normal_map_texture_back ?? card.masking_ink_texture ?? undefined;
+        return {
+          ...base,
+          broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+          ...(opticalUrl ? { charmOpticalTextureUrl: opticalUrl } : {}),
+          ...(secondaryOpticalUrl ? { charmSecondaryOpticalTextureUrl: secondaryOpticalUrl } : {}),
+          ...(card.enamel_charm_config ? { charmConfig: card.enamel_charm_config } : {}),
+          shaderStyle: "enamel-charm"
+        } as GoodzItem;
+      }
       const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
       return {
         ...base,

@@ -117,6 +117,7 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-enamel-brooch-moon-tides": "Moon Tides · Blue Enamel Brooch",
   "demo-enamel-badge-yuzu-tanuki": "Yuzu Tanuki · Baked Enamel Badge",
   "demo-enamel-badge-plique-a-jour": "Plique-à-jour · Stained Glass Badge",
+  "demo-enamel-keychain-ice-rabbit": "Ice-Blue Spirit Rabbit · Plique-à-jour Keychain",
   "demo-clear-card-moontide": "Moontide · Gold-Rim Clear Card"
 };
 
@@ -156,6 +157,7 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "demo-enamel-brooch-moon-tides": "星月の軌跡・青七宝ブローチ",
   "demo-enamel-badge-yuzu-tanuki": "ゆず湯のたぬき・エナメルピンバッジ",
   "demo-enamel-badge-plique-a-jour": "プリカジュール・ステンドグラス風バッジ",
+  "demo-enamel-keychain-ice-rabbit": "氷藍の霊兎・プリカジュールキーホルダー",
   "demo-clear-card-moontide": "汐・Moontide 金縁クリアカード"
 };
 

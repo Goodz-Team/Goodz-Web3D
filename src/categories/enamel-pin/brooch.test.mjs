@@ -19,6 +19,11 @@ import {
   getBakedEnamelEdgeFragmentShaderSource
 } from "./bakedEnamelShaders.ts";
 import {
+  ENAMEL_CHARM_SAMPLERS,
+  getEnamelCharmFragmentShaderSource,
+  resolveEnamelCharmConfig
+} from "./enamelCharmShaders.ts";
+import {
   ENAMEL_PLIQUE_SAMPLERS,
   getPliqueAJourFragmentShaderSource,
   resolvePliqueAJourConfig
@@ -548,4 +553,271 @@ test("Plique-à-jour shader and catalog are fully parameterized with unified HDR
       plique.pliqueGlassTextureUrl,
     "Plique-à-jour item must register all 5 lossless WebP data textures"
   );
+});
+
+test("Embed SDK maps enamel-charm cardDetail fields and enamel_charm_config onto generic enamel_pin pipeline", () => {
+  const customConfig = {
+    unitsPerBlenderUnit: 270,
+    modelCenter: [-91, 344, 0],
+    metalColor: [0.99, 0.60, 0.19],
+    backlightPower: 1.2,
+    gleamStrength: 0.9,
+    primaryEnamel: {
+      uvSpan: [560, 560],
+      mapRotationRad: -0.21823,
+      restOrigin: [-52.5, 199.5],
+      posedOrigin: [-91.0, 194.92]
+    },
+    beads: {
+      items: [
+        { center: [-91, 425.7, 0], radius: 49.2 },
+        { center: [-91, 326.2, 0], radius: 49.2 }
+      ]
+    }
+  };
+  const item = buildItemFromCardDetail("enamel_pin", {
+    card: {
+      id: 415,
+      type: "enamel_pin",
+      name: "Ice Rabbit Keychain",
+      base_img_ui: "./ice-rabbit-thumb.png",
+      main_texture: "./ice-rabbit-thumb.png",
+      base_3d_web: "./ice-rabbit.bin",
+      refraction_pattern: "./ice-rabbit-optical.webp",
+      normal_map_texture_back: "./ice-rabbit-wing.webp",
+      enamel_charm_config: customConfig,
+      goodz_material: "enamel-charm"
+    },
+    materials: null
+  });
+  assert.equal(item.broochMeshUrl, "./ice-rabbit.bin");
+  assert.equal(item.charmOpticalTextureUrl, "./ice-rabbit-optical.webp");
+  assert.equal(item.charmSecondaryOpticalTextureUrl, "./ice-rabbit-wing.webp");
+  assert.deepEqual(item.charmConfig, customConfig);
+  assert.equal(item.shaderStyle, "enamel-charm");
+
+  const resolved = resolveEnamelCharmConfig(customConfig);
+  assert.equal(resolved.unitsPerBlenderUnit, 270);
+  assert.equal(resolved.backlightPower, 1.2);
+  assert.equal(resolved.gleamStrength, 0.9);
+  assert.ok(Math.abs(resolved.beads.axis[0]) < 1e-4 && Math.abs(resolved.beads.axis[1] - 1) < 1e-4);
+});
+
+test("Ice Rabbit ENBP binary preserves 5 material-family parts, vertical bead alignment, packed AO, outward winding, and watertight solid parts", () => {
+  const raw = readFileSync(resolve("public/assets/demo/enamel-pin/ice-rabbit.bin"));
+  const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+  const parsed = parseBroochMeshBinary(arrayBuffer);
+  assert.equal(parsed.parts.length, 5);
+  assert.equal(parsed.posScale, 12500);
+
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const meshes = buildBroochMeshesFromBuffer(scene, arrayBuffer);
+    assert.equal(meshes.length, 5);
+
+    const kinds = new Set();
+    let totalTris = 0;
+    let maxAo = 0;
+    let bead5SumX = 0;
+    let bead5Count = 0;
+    let bead6SumX = 0;
+    let bead6Count = 0;
+    const solidKinds = new Set([0, 2, 3, 5, 6, 7, 8, 10, 11, 12]);
+
+    for (const mesh of meshes) {
+      totalTris += (mesh.getIndices()?.length ?? 0) / 3;
+      assertBabylonMeshWinding(mesh);
+
+      const pos = mesh.getVerticesData("position");
+      const uv2 = mesh.getVerticesData("uv2");
+      const idx = mesh.getIndices();
+      assert.ok(pos && uv2 && idx, `${mesh.name} must have position, uv2, and indices`);
+
+      for (let i = 0; i < uv2.length; i += 2) {
+        const kind = Math.round(uv2[i]);
+        const ao = Math.round(uv2[i + 1]) & 0xff;
+        kinds.add(kind);
+        if (ao > maxAo) maxAo = ao;
+        const vi = (i / 2) * 3;
+        if (kind === 5) {
+          bead5SumX += pos[vi];
+          bead5Count += 1;
+        } else if (kind === 6) {
+          bead6SumX += pos[vi];
+          bead6Count += 1;
+        }
+      }
+
+      // Watertightness check across all closed solid material kinds in this part
+      const vMap = new Map();
+      const weld = new Int32Array(pos.length / 3);
+      for (let i = 0; i < weld.length; i += 1) {
+        const k = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`;
+        let id = vMap.get(k);
+        if (id === undefined) {
+          id = vMap.size;
+          vMap.set(k, id);
+        }
+        weld[i] = id;
+      }
+      const edgeDirsByKind = new Map();
+      for (let i = 0; i < idx.length; i += 3) {
+        const kind = Math.round(uv2[idx[i] * 2]);
+        if (!solidKinds.has(kind)) continue;
+        const a = weld[idx[i]];
+        const b = weld[idx[i + 1]];
+        const c = weld[idx[i + 2]];
+        if (a === b || b === c || c === a) continue;
+        let edgeDirs = edgeDirsByKind.get(kind);
+        if (!edgeDirs) {
+          edgeDirs = new Map();
+          edgeDirsByKind.set(kind, edgeDirs);
+        }
+        for (const [u, w] of [[a, b], [b, c], [c, a]]) {
+          const lo = u < w ? u : w;
+          const hi = u < w ? w : u;
+          const ek = lo * 131072 + hi;
+          let list = edgeDirs.get(ek);
+          if (!list) {
+            list = [];
+            edgeDirs.set(ek, list);
+          }
+          list.push(u < w);
+        }
+      }
+      for (const [kind, edgeDirs] of edgeDirsByKind.entries()) {
+        let openEdges = 0;
+        let inconsistentEdges = 0;
+        for (const dirs of edgeDirs.values()) {
+          if (dirs.length === 1) openEdges += 1;
+          else if (dirs.length === 2 && dirs[0] === dirs[1]) inconsistentEdges += 1;
+        }
+        assert.equal(openEdges, 0, `Expected watertight solid kind ${kind}, found ${openEdges} open edges`);
+        assert.equal(inconsistentEdges, 0, `Found ${inconsistentEdges} flipped seams on kind ${kind}`);
+      }
+    }
+
+    assert.ok(totalTris >= 90000 && totalTris <= 115000, `Expected ~102k triangles, got ${totalTris}`);
+    for (let k = 0; k <= 12; k += 1) {
+      assert.ok(kinds.has(k), `Expected material kind ${k} in Ice Rabbit ENBP mesh`);
+    }
+    assert.ok(maxAo >= 200, `Expected baked per-vertex AO in uv2.y low byte, maxAo=${maxAo}`);
+    // Verify straightened vertical hanging beads centered directly on the Y-rotation axis (x = 0)
+    assert.ok(bead5Count > 100 && bead6Count > 100);
+    const bead5MeanX = bead5SumX / bead5Count;
+    const bead6MeanX = bead6SumX / bead6Count;
+    assert.ok(
+      Math.abs(bead5MeanX - bead6MeanX) < 0.005,
+      "Upper and lower beads must be vertically aligned"
+    );
+    assert.ok(
+      Math.abs(bead5MeanX) < 0.005 && Math.abs(bead6MeanX) < 0.005,
+      `Hanging spine must be centered on Y-rotation axis, got bead5X=${bead5MeanX}, bead6X=${bead6MeanX}`
+    );
+
+    scene.dispose();
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("Generic enamel-charm split shaders use shared enamel-pin HDR ReflectionProbe and stay WebGL1/2 compliant", () => {
+  assert.equal(ENAMEL_CHARM_SAMPLERS.length, 3);
+  const src = getEnamelCharmFragmentShaderSource();
+  const metalSrc = getEnamelCharmFragmentShaderSource("metal");
+  const enamelSrc = getEnamelCharmFragmentShaderSource("enamel");
+  const beadSrc = getEnamelCharmFragmentShaderSource("bead");
+  const bellSrc = getEnamelCharmFragmentShaderSource("bell");
+  const cordSrc = getEnamelCharmFragmentShaderSource("cord");
+
+  assert.match(src, /GL_EXT_shader_texture_lod/);
+  assert.match(src, /GL_OES_standard_derivatives/);
+  assert.match(enamelSrc, /uniform sampler2D opticalTex;/);
+  assert.match(enamelSrc, /uniform sampler2D secondaryOpticalTex;/);
+  assert.match(metalSrc, /uniform samplerCube reflectionTex;/);
+  assert.match(metalSrc, /uniform vec3 primaryDeepTint;/);
+  assert.match(metalSrc, /uniform vec3 secondaryDeepTint;/);
+  assert.match(enamelSrc, /uniform samplerCube reflectionTex;/);
+  assert.match(enamelSrc, /uniform vec3 metalColor;/);
+  assert.match(enamelSrc, /uniform vec3 primaryDeepFillTint;/);
+  assert.match(enamelSrc, /uniform vec3 secondaryDeepFillTint;/);
+  assert.match(beadSrc, /uniform samplerCube reflectionTex;/);
+  assert.match(bellSrc, /uniform samplerCube reflectionTex;/);
+  assert.match(cordSrc, /uniform samplerCube reflectionTex;/);
+  assert.match(enamelSrc, /vec3 shadeEnamel\(/);
+  assert.match(beadSrc, /vec3 shadeBead\(/);
+  assert.match(bellSrc, /void reflectNeighborBead\(/);
+  assert.match(src, /vec3 flecks\(/);
+  assert.match(src, /mix\(srgbOut,\s*linearForResolve,\s*outputLinear\)/);
+  // Ensure generic pipeline uses no per-item room texture, no hardcoded cord splines, no hardcoded
+  // cyan/gold item tints, and stays GLSL ES 1.00 safe
+  assert.doesNotMatch(src, /roomTex|wingTex|cordBend|cordArc|texelFetch|gl_VertexID|\btranspose\(/);
+  assert.doesNotMatch(metalSrc, /vec3\(0\.60,\s*0\.83,\s*0\.92\)|vec3\(0\.125,\s*0\.042,\s*0\.003\)|vec3\(0\.14,\s*0\.090,\s*0\.028\)/);
+  assert.doesNotMatch(enamelSrc, /vec3\(1\.78,\s*1\.09,\s*1\.01\)|vec3\(0\.20,\s*0\.91,\s*0\.99\)|vec3\(0\.179,\s*0\.132,\s*0\.069\)/);
+  assert.doesNotMatch(beadSrc, /vec3\(0\.03,\s*0\.36,\s*0\.43\)|vec3\(1\.12,\s*1\.54,\s*1\.72\)/);
+  assert.doesNotMatch(bellSrc, /for\s*\(\s*int\s+j\s*=\s*0\s*;\s*j\s*<\s*5/);
+
+  // Verify non-cyan / non-gold palette auto-derives scatter/sheen tints with zero ice-blue leak
+  const sakuraResolved = resolveEnamelCharmConfig({
+    metalColor: [0.92, 0.94, 0.96],
+    primaryEnamel: {
+      lightTint: [1.0, 0.88, 0.92],
+      deepTint: [0.95, 0.24, 0.44]
+    },
+    beads: {
+      lightTint: [1.0, 0.82, 0.88],
+      deepTint: [0.94, 0.22, 0.42]
+    },
+    cord: {
+      primaryColor: [0.85, 0.22, 0.38],
+      secondaryColor: [0.98, 0.52, 0.66]
+    }
+  });
+  assert.ok(
+    sakuraResolved.primaryEnamel.fillTint[0] > sakuraResolved.primaryEnamel.fillTint[2],
+    "Custom ruby/sakura primaryEnamel must auto-derive warm fillTint without cyan leak"
+  );
+  assert.ok(
+    sakuraResolved.primaryEnamel.deepFillTint[0] > sakuraResolved.primaryEnamel.deepFillTint[1] * 2,
+    "Custom ruby/sakura primaryEnamel must auto-derive saturated deepFillTint"
+  );
+  assert.ok(
+    sakuraResolved.beads.scatterTint[0] > sakuraResolved.beads.scatterTint[2],
+    "Custom ruby/sakura beads must auto-derive scatterTint without cyan leak"
+  );
+  assert.ok(
+    sakuraResolved.cord.sheenColor[0] > sakuraResolved.cord.sheenColor[2],
+    "Custom crimson/sakura cord must auto-derive sheenColor without cyan leak"
+  );
+
+  const iceRabbit = ENAMEL_PIN_CATEGORY.items.find((it) => it.id === "demo-enamel-keychain-ice-rabbit");
+  assert.ok(iceRabbit, "ENAMEL_PIN_CATEGORY must include demo-enamel-keychain-ice-rabbit");
+  assert.equal(iceRabbit.shaderStyle, "enamel-charm");
+  assert.ok(
+    iceRabbit.charmOpticalTextureUrl && iceRabbit.charmSecondaryOpticalTextureUrl && iceRabbit.charmConfig,
+    "Ice Rabbit item must register generic enamel-charm optical textures and config"
+  );
+  assert.match(
+    iceRabbit.reflectionProbeUrl ?? "",
+    /ReflectionProbe_FeatherWashiStudio\.exr$/,
+    "Ice Rabbit item must reference the dedicated FeatherWashiStudio HDR reflection probe"
+  );
+});
+
+test("FeatherWashiStudio EXR reflection probe decodes as a valid 6-face linear HDR cubemap atlas", async () => {
+  const raw = readFileSync(
+    resolve("public/assets/enamel-pin/shared/textures/ReflectionProbe_FeatherWashiStudio.exr")
+  );
+  const arrayBuffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+  const decoded = await ReadExrDataAsync(arrayBuffer);
+  assert.equal(decoded.width, 1536);
+  assert.equal(decoded.height, 256);
+  assert.ok(decoded.data.length === 1536 * 256 * 4);
+  let maxLum = 0;
+  for (let i = 0; i < decoded.data.length; i += 4) {
+    const lum = 0.2126 * decoded.data[i] + 0.7152 * decoded.data[i + 1] + 0.0722 * decoded.data[i + 2];
+    if (lum > maxLum) maxLum = lum;
+  }
+  assert.ok(maxLum > 4.0 && maxLum < 12.0, `Expected linear HDR peak in (4, 12), got ${maxLum}`);
 });

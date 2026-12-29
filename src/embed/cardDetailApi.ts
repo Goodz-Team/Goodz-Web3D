@@ -7,7 +7,7 @@
  */
 
 import type { ClearCardConfig } from "../categories/clear-card/types";
-import type { PliqueAJourConfig } from "../categories/enamel-pin/types";
+import type { EnamelCharmConfig, PliqueAJourConfig } from "../categories/enamel-pin/types";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
 export type CardMaterialCollection = {
@@ -61,6 +61,8 @@ export type CardDetail = {
   brooch_relief_texture?: string | null;
   /** Optional generic Plique-à-jour geometry/optical/clutch configuration for `goodz_material: "plique-a-jour"`. */
   plique_config?: PliqueAJourConfig | null;
+  /** Optional generic multi-material enamel charm/keychain config for `goodz_material: "enamel-charm"`. */
+  enamel_charm_config?: EnamelCharmConfig | null;
   /** Optional 3-channel clear-card relief/mould atlas URL (falls back to `masking_ink_texture`). */
   clear_card_mould_texture?: string | null;
   /** Optional explicit craft mask RGB URL (R=foil/wire, G=holo sparkle, B=frosted resin; falls back to `hot_stamping_texture`). */
