@@ -1,4 +1,4 @@
-"""运行 python scripts/build-moon-tides.py 生成星月轨迹胸针和浮雕贴图，需 NumPy、Pillow、SciPy。"""
+"""Run python scripts/build-moon-tides.py to generate the Moon Tides brooch and relief map. Requires NumPy, Pillow and SciPy."""
 import math
 import struct
 from pathlib import Path
@@ -257,7 +257,7 @@ class MeshCollector:
 # 2. Analytical low-poly Medallion (hull + stepped circular ring)
 # ---------------------------------------------------------------------------
 def build_hull_edge():
-    # 圆盘两肩内收后向外翻，接上与星轨平行的弧形下摆。
+    # The shoulders curve inward, then flare out into a lower arc parallel to the orbit.
     a = math.radians(127.0)
     b = math.radians(30.0)
     edge = [
@@ -354,7 +354,7 @@ def add_loft(
 
 
 def add_star(mc, x, z, width, height, depth):
-    # 四条内凹弧线围出星芒，顶点凸起，转动时每个切面依次反光。
+    # Four concave arcs outline the star. Its raised center lets each facet catch the light in turn.
     rays = np.array([(width, 0), (0, height), (-width, 0), (0, -height)])
     shape = [a * (1 - t) ** 2 + b * t ** 2
              for a, b in zip(rays, np.roll(rays, -1, axis=0))
@@ -386,7 +386,7 @@ def build_medallion(mc: MeshCollector):
     ]
     add_loft(mc, edge, ns, hull_profile, cap_center_xz=(0.0, -1.14), crease_deg=34.0)
 
-    # 蓝釉圈内外两道抛光金边，中心为丝缎金盘。
+    # Polished gold rims frame the blue enamel ring around the satin gold disc.
     ring_n = 112
     ring = [
         np.array([math.cos(t), math.sin(t)], dtype=np.float64)
@@ -869,10 +869,10 @@ def build_bar_pin_clasp(mc: MeshCollector):
 
 
 # ---------------------------------------------------------------------------
-# 4. 星月浮雕，R 为蓝釉上的金饰，G 为金盘上的抛光镶边，B 为黑珐琅。
+# 4. Moon Tides relief map (R = gold on blue enamel, G = polished trim on the gold disc, B = black enamel)
 # ---------------------------------------------------------------------------
 def chapter_ring():
-    # 每个象限两条长刻度和五颗圆珠，四个正方向留给立体星芒。
+    # Place two long ticks and five beads per quadrant, reserving the cardinal points for raised stars.
     marks = []
     for i in range(32):
         if i % 8 == 0:
@@ -885,7 +885,7 @@ def chapter_ring():
         else:
             marks.append(arc2d(1.61 * c, 1.61 * s, 0.029, 0, 360, 32))
 
-    # 下摆上的彗尾与中间的立体星芒分离。
+    # Keep the comet tails on the lower arc clear of the raised star in the middle.
     for sign in (-1, 1):
         for path in [
             [(0.27, -2.09), (0.66, -2.04, 1.02, -1.88, 1.34, -1.60),
@@ -898,7 +898,7 @@ def chapter_ring():
 
 
 def moon_and_stars():
-    # 沿用正面设计稿坐标，统一映射到金盘。
+    # Draw in the front artwork's coordinate system, then map all paths to the gold disc.
     moon = [
         (616, 221), (429, 211, 282, 364, 282, 545, 72),
         (282, 725, 428, 867, 606, 867, 72),
@@ -918,7 +918,7 @@ def moon_and_stars():
     paths = [cubic_path(moon), polar_star, arc2d(928, 500, 10, 0, 360, 32)]
     for x, y in [(549, 341), (817, 670)]:
         paths.append([(x + u, y + v) for u, v in cubic_path(spark)])
-    # 斜椭圆在卫星两侧留缝，两端收尖。
+    # Taper both ends of the tilted ellipse and leave a gap on either side of the satellite.
     angle = np.linspace(196, -47, 244)
     t = np.radians(angle)
     center = np.array([628 + 321 * np.cos(t) + 16 * np.sin(t),
@@ -947,7 +947,7 @@ def rasterize(paths):
 
 
 def relief_channel(mask, outset, bevel):
-    # 圆弧倒角经超采样下采样，降低倾斜观察时细刻度的锯齿。
+    # Supersample the rounded bevels to reduce aliasing on fine ticks at oblique angles.
     distance = (distance_transform_edt(mask) - distance_transform_edt(~mask)) * (RELIEF_SPAN / len(mask))
     t = np.clip((distance + outset) / bevel, 0.0, 1.0)
     height = np.sqrt(1 - (1 - t) ** 2)
@@ -960,7 +960,7 @@ def build_relief_map():
     bodies, orbit = moon_and_stars()
     inlay = rasterize(bodies)
     rim = relief_channel(inlay, 0.028, 0.017)
-    # 星轨划过弯月时露金，划过金盘时嵌黑釉。
+    # Expose gold where the orbit crosses the crescent and inlay black enamel where it crosses the disc.
     onyx = relief_channel(inlay ^ rasterize(orbit), 0.002, 0.016)
     assert marks.any() and onyx.any() and np.any(rim > onyx) and np.any(onyx > rim)
     out_path = DEMO_OUT_DIR / "moon-tides-relief.png"

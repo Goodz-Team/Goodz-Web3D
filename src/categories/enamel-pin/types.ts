@@ -13,7 +13,7 @@ export type EnamelPinShaderStyle = "brooch-vitreous" | "baked-enamel-edge";
 export type EnamelPinItem = CatalogItemBase & {
   /** Packed ENBP static brooch/badge mesh binary. */
   broochMeshUrl: string;
-  /** 正面三通道浮雕高度图，或烤漆的遮蔽和金壁反射贴图。 */
+  /** Three-channel front relief height map or baked lacquer map for occlusion and metal wall reflections. */
   broochReliefTextureUrl?: string;
   /** Optional baked high-poly front enamel meniscus normal map (`normal_map_texture` in Embed SDK). */
   enamelNormalTextureUrl?: string;

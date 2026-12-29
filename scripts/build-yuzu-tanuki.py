@@ -1,4 +1,4 @@
-"""按 02 号设计稿重建柚子狸猫的铜胎、分色漆池和弯月面法线。"""
+"""Build the Yuzu Tanuki copper base, colored lacquer pools, and meniscus normals from design 02."""
 import struct
 from pathlib import Path
 
@@ -38,7 +38,7 @@ def oval(x, y, rx, ry, tilt=0):
 
 
 def artwork():
-    # 轮廓坐标以画稿左上角为原点。后画的区域从底层扣除，交界处留出铜线。
+    # Coordinates start at the top left. Cut later shapes out of earlier layers to leave copper dividers.
     layers = []
     cream, fur, cocoa, peach = 0xFFF1D8, 0xD88A54, 0x8C4025, 0xFF9B76
     wood, band, mint, yuzu, leaf = 0xF8AD46, 0xFFCCAA, 0x77CFAC, 0xFFCD10, 0x82AD27
@@ -48,7 +48,7 @@ def artwork():
         if pair:
             layers.append((color, scale(shape, -1, 1, origin=(625, 0)), level, detail))
 
-    # 椭圆木桶，木板缝隙沿桶身向下收拢。
+    # The seams between the staves converge toward the bottom of the oval tub.
     tub = path((125, 694), (1110, 694), (1054, 1015),
                (1030, 1214, 219, 1241, 159, 1012))
     for x in [201, 318, 490, 706, 866, 1018]:
@@ -73,7 +73,7 @@ def artwork():
     ]:
         paint(0xD6F9EB, stroke(12, *curve), 1, detail=True)
 
-    # 左右两道蒸汽各自卷向内侧，末端与木桶相连。
+    # Both wisps of steam curl inward and meet the tub at their base.
     paint(cream, path((235, 645), (178, 623, 255, 545, 170, 519),
                       (56, 488, 76, 373, 160, 325), (220, 294, 264, 267, 236, 233),
                       (212, 201, 186, 231, 206, 229), (253, 213, 242, 291, 194, 270),
@@ -85,7 +85,7 @@ def artwork():
                       (1063, 342, 1036, 385, 1083, 427), (1142, 482, 1127, 544, 1053, 572),
                       (996, 593, 1047, 637, 987, 666)), 2)
 
-    # 脸、耳廓、乳白口鼻部和弯眼。
+    # Face, ears, cream muzzle, and curved eyelids.
     paint(cocoa, path((355, 450), (271, 399, 310, 197, 441, 222),
                       (503, 230, 556, 299, 562, 362)), 1, True)
     paint(peach, path((389, 409), (354, 300, 385, 250, 479, 329)), 2, True)
@@ -105,7 +105,7 @@ def artwork():
     nose = oval(627, 521, 26, 15) | LineString([(627, 520), (627, 544)]).buffer(5)
     paint(0x71351E, nose | smile | scale(smile, -1, 1, origin=(627, 0)), 4, detail=True)
 
-    # 趴在水面的双爪及趾缝。
+    # Paws resting on the water and the lines between the toes.
     paw = path((401, 688), (406, 603, 545, 617, 555, 693),
                (562, 725, 535, 745, 514, 731), (505, 749, 478, 750, 463, 733),
                (439, 745, 394, 728, 401, 688))
@@ -113,7 +113,7 @@ def artwork():
     paint(0x612C18, stroke(9, (463, 696), (465, 705), (472, 728), (462, 735)), 5, pair=True, detail=True)
     paint(0x612C18, stroke(9, (510, 699), (517, 708), (516, 721), (514, 732)), 5, pair=True, detail=True)
 
-    # 头顶柚子、果蒂与叶脉；水面两只柚子只露出上半部。
+    # Add a stem and leaf vein to the yuzu on the head. The other two yuzu are half submerged.
     paint(yuzu, path((508, 246), (508, 184, 557, 136, 615, 146),
                      (680, 136, 748, 183, 743, 249), (742, 307, 688, 331, 631, 319),
                      (567, 335, 503, 302, 508, 246)), 4)
@@ -134,7 +134,7 @@ def artwork():
 
 
 def hardware():
-    # ENBP 中 item 1、2、3 分别是别针、弹片和蝴蝶扣，始终原样保留。
+    # Reuse ENBP items 1, 2, and 3 (pin, spring, and butterfly clutch) unchanged.
     data = MESH.read_bytes()
     magic, version, parts, scale, part, nv, ni, _ = struct.unpack_from("<4sIIf4I", data)
     if (magic, version, parts, scale, part) != (b"ENBP", 1, 1, SCALE, 0):
@@ -155,7 +155,7 @@ class Badge:
         self.count = len(vertices)
 
     def add(self, xyz, normals, faces, kind):
-        # 毫米右手坐标 → ENBP 的 Blender 坐标，量化后再验证绕序。
+        # Convert right-handed millimeter coordinates to ENBP's Blender space. Check winding after quantization.
         pos = xyz[:, [0, 2, 1]] / [7.5, -7.5, 7.5] - [0, 0, 0.305]
         nor = normals[:, [0, 2, 1]] * [1, -1, 1]
         v = np.zeros((len(pos), 8), dtype="<i2")
@@ -177,7 +177,8 @@ class Badge:
                  np.arange(len(xy)).reshape(-1, 3), kind)
 
     def loft(self, shape, profile, kind=0, cap=0, direction=1):
-        # 放样截面依次为内缩毫米数、高度和法线仰角。内环与外环采用相反绕序。
+        # Each profile point gives inset and height in mm, then normal elevation in degrees.
+        # Inner and outer rings wind in opposite directions.
         for poly in geo.get_parts(geo.orient_polygons(shape)):
             rings = []
             for boundary in [poly.exterior, *poly.interiors]:
@@ -187,7 +188,7 @@ class Badge:
                 bisector = normal + np.roll(normal, 1, axis=0)
                 offset = bisector / (normal * bisector).sum(axis=1)[:, None]
                 unit = bisector / np.linalg.norm(bisector, axis=1)[:, None]
-                # 在细小的圆角处限制内缩量，避免相邻倒角越过彼此。
+                # Limit the inset at tight corners so adjacent bevels do not cross.
                 shrink = (np.roll(offset, -1, axis=0) - offset) * profile[-1][0]
                 limit = np.minimum(1, 0.82 * (edge*edge).sum(axis=1) / np.maximum((edge*shrink).sum(axis=1), 1e-10))
                 offset *= np.minimum(limit, np.roll(limit, 1))[:, None]
@@ -221,7 +222,8 @@ class Badge:
 
 
 def bake_enamel(pools):
-    # 按毫米在与着色器一致的正交投影域中计算漆池边界距离，内外壁共用同一弯月面剖面。
+    # Measure distance to the pool edges in mm using the shader's orthographic projection.
+    # Inner and outer walls share the same meniscus profile.
     size = 2048
     step = 32 / size
     axis = (np.arange(size) + 0.5) * step - 16
@@ -229,7 +231,7 @@ def bake_enamel(pools):
     geo.prepare(pools)
     inside = geo.contains_xy(pools, x, y)
     dist = distance_transform_edt(inside).astype(np.float32) * step
-    # 按原烤漆的凹面剖面拟合，靠金属壁处漆面爬升，漆池中央保持平坦。
+    # Match the original concave lacquer profile, which rises at the metal walls and stays flat in the center.
     height = gaussian_filter(0.11 * np.exp(-dist / 0.234), 1.3)
     dy, dx = np.gradient(height, step)
     nz = 1 / np.sqrt(1 + dx*dx + dy*dy)
@@ -257,9 +259,9 @@ def build():
     for color, shape, level, detail in reversed(layers):
         shape = shape.buffer(0)
         material = 0x8000 | (color >> 9 & 0x7c00) | (color >> 6 & 0x3e0) | (color >> 3 & 31)
-        # 最低一层漆面高于 1.04 毫米的金属底板，避免水面和木桶被底板遮挡。
+        # Keep the water and tub above the metal base at z = 1.04 mm so both remain visible.
         z = 1.10 + 0.055 * level
-        # 眼睛、水纹等细笔画直接叠在底漆上，避免双重铜边挤占色面。
+        # Lay the eyes and ripples directly over the lacquer to keep copper rims from obscuring fine strokes.
         if detail:
             badge.loft(mm(shape.simplify(0.30)), [(0, 1.02, 5), (0, z + 0.035, 38),
                        (0.018, z + 0.065, 85)], COPPER, cap=material)
@@ -272,14 +274,14 @@ def build():
                 continue
             w = 0.048
             pool = mm(poly)
-            # 漆面比金属边峰值低约 0.20 毫米，法线和遮蔽从内壁起算。
+            # The lacquer sits 0.20 mm below the rim. Bake normals and occlusion relative to the inner wall.
             badge.loft(pool, [(0, 1.02, 5), (0, z + 0.17, 28), (w * 0.5, z + 0.20, 90),
                               (w, z + 0.17, 146), (w, z, 172)], COPPER, cap=material)
             pools.append(pool.buffer(-w))
 
     hull = mm(covered.buffer(18).buffer(-7).simplify(0.48))
     assert hull.geom_type == "Polygon" and len(hull.interiors) == 2
-    # 保留分模线、磨砂背板、背面抛光边框和压印背扣。
+    # Preserve the mold parting line, frosted backplate, polished rear rim, and embossed clutch.
     badge.cap(hull, -0.85, 1, -1)
     badge.loft(hull, [(0, -0.85, -35), (-0.055, -0.73, 0),
                       (-0.055, -0.06, 0), (-0.075, -0.025, -31), (-0.075, 0.025, 31),

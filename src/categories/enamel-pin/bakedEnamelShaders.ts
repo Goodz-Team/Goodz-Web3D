@@ -34,11 +34,12 @@ export const ENAMEL_BAKED_EDGE_UNIFORMS = [
  *   - Samples standard Unity 6-face linear HDR cubemap `samplerCube reflectionTex`
  *     across mirror (0.0), gloss (0.16), brushed satin (0.36), and velvety matte-frosted (0.58)
  *     roughness mip levels with highlight-only roll-off preserving luminous 18K midtones
- *   - 通过 2048px 的 `enamelNormalTex` 在单部件 ENBP 网格上还原烤漆的凹面边缘。
+ *   - Uses the 2048px `enamelNormalTex` to reconstruct concave lacquer edges on a single-part ENBP mesh.
  *   - Preserves exact frosted backplate grain, ray-cast clutch shadow & radial AO,
  *     side mold-line polish, reverse metallic perimeter border, and embossed clutch insert
  *
- *   uv2.x 最高位为 1 时低 15 位是 RGB555 漆色，否则为材质编号。uv2.y 区分主体和背扣组件。
+ *   When the high bit of uv2.x is set, the lower 15 bits hold the RGB555 lacquer color.
+ *   Otherwise, uv2.x holds the material ID. uv2.y identifies the body or clasp component.
  */
 export function registerBakedEnamelEdgeShader() {
   Effect.ShadersStore[`${ENAMEL_BAKED_EDGE_SHADER_NAME}VertexShader`] = `
@@ -59,7 +60,7 @@ varying float vKind;
 varying float vItem;
 
 void main(void) {
-  // 还原以毫米计的右手坐标，和 build-yuzu-tanuki.py 中的单位换算保持一致。
+  // Restore right-handed coordinates in millimeters using the same scale as build-yuzu-tanuki.py.
   float invMmScale = 7.5 / max(broochScale, 1.0e-5);
   vRefPosMm = vec3(position.x, position.y, -position.z) * invMmScale;
   vRefLocalNormal = normalize(vec3(normal.x, normal.y, -normal.z));
@@ -191,7 +192,7 @@ void main(void) {
   vec3 localBaseN = normalize(vRefLocalNormal);
   vec2 uv2 = vec2(0.5) + vec2(p.x, -p.y) / 32.0;
 
-  // 还原烘焙的弯月面法线。
+  // Decode the baked meniscus normals.
   if (enamel && hasEnamelNormalMap > 0.5 && localBaseN.z > 0.25) {
     vec3 nSamp = texture2D(enamelNormalTex, clamp(uv2, 0.0005, 0.9995)).rgb;
     vec2 sEnc = nSamp.rg * 2.0 - 1.0;
@@ -288,7 +289,7 @@ void main(void) {
     float curvature = 1.0 - smoothstep(0.855, 1.0, localN.z);
     vec3 lacquer = vec3(0.002, 0.0024, 0.0036);
     if (colored) {
-      // 把 RGB555 色板还原到原版色调映射之前的底色空间，纯白通道限制在有限值。
+      // Invert the original tone mapping for RGB555 colors. Clamp the denominator to keep white channels finite.
       vec3 rgb = mod(floor((vKind + 0.5) / vec3(1024.0, 32.0, 1.0)), 32.0);
       vec3 base = srgbToLinear(rgb / 31.0);
       lacquer = pow(0.70 * base / max(1.0 - base, vec3(0.05)), vec3(1.0 / 1.315));

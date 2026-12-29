@@ -278,7 +278,7 @@ test("Yuzu Tanuki ENBP preserves RGB555 enamel colors, copper, clasp parts and o
       matIds.add(kind);
       if (kind === 1 && nz > 0.9) reverseSatinPosZ += 1;
       if (kind === 6 && nz < -0.5) copperNegZ += 1;
-      // 正面朝 -Z，最靠后的水平铜面是漆池下方的底板。
+      // The front faces -Z, so the rearmost flat copper surface is the base beneath the lacquer pools.
       if (kind === 6 && nz === -1) baseZ = Math.max(baseZ, pos[vi * 3 + 2]);
     }
 
