@@ -23,6 +23,9 @@ export const CLEAR_CARD_CATEGORY: ClearCardCategory = {
   id: "clear_card",
   name: "透卡",
   sharedAssets: {
+    models: {
+      slabModelUrl: assetUrl(`${SHARED_CLEAR_CARD_ROOT}/models/clear-card-slab.glb`)
+    },
     textures: {
       reflectionProbeUrl: assetUrl("assets/enamel-pin/shared/textures/ReflectionProbe_BroochStudio.exr"),
       causticPoolUrl: assetUrl(`${SHARED_CLEAR_CARD_ROOT}/textures/caustic-pool.webp`)

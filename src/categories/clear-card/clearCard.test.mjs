@@ -3,7 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { Scene } from "@babylonjs/core/scene";
+import "@babylonjs/loaders/glTF/2.0";
 import { CLEAR_CARD_CATEGORY } from "./catalog.ts";
 import {
   CLEAR_CARD_MESH_NAME,
@@ -274,12 +276,42 @@ test("clear-card category is registered in catalog with valid Moontide demo asse
   assert.ok(moontide, "CLEAR_CARD_CATEGORY must include demo-clear-card-moontide");
 
   for (const relPath of [
+    "public/assets/clear-card/shared/models/clear-card-slab.glb",
     "public/assets/demo/clear-card/moontide-mould.webp",
     "public/assets/demo/clear-card/moontide-figure.webp",
     "public/assets/demo/clear-card/moontide-thumb.webp",
     "public/assets/clear-card/shared/textures/caustic-pool.webp"
   ]) {
     assert.ok(existsSync(resolve(relPath)), `Missing expected clear-card asset: ${relPath}`);
+  }
+});
+
+test("ready-made clear-card slab GLB imports cleanly via Babylon glTF 2.0 loader with exact 1:2.4 dimensions", async () => {
+  const glbPath = resolve("public/assets/clear-card/shared/models/clear-card-slab.glb");
+  assert.ok(existsSync(glbPath), `Missing exported clear-card GLB: ${glbPath}`);
+  assert.match(CLEAR_CARD_CATEGORY.sharedAssets.models.slabModelUrl, /clear-card-slab\.glb$/);
+
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const result = await ImportMeshAsync(new Uint8Array(readFileSync(glbPath)), scene, {
+      pluginExtension: ".glb"
+    });
+    const slab = result.meshes.find((m) => m.getTotalVertices() > 0);
+    assert.ok(slab, "Imported clear-card GLB must contain a slab mesh");
+    assert.equal(slab.name, CLEAR_CARD_MESH_NAME);
+    assert.ok(slab.computeWorldMatrix(true).determinant() < 0, "glTF __root__ applies RH->LH Z-flip");
+
+    const size = slab.getBoundingInfo().boundingBox.maximum.subtract(
+      slab.getBoundingInfo().boundingBox.minimum
+    );
+    assert.ok(Math.abs(size.x - 1.0 * CLEAR_CARD_UNIT_SCALE) < 1e-4);
+    assert.ok(Math.abs(size.y - 2.4 * CLEAR_CARD_UNIT_SCALE) < 1e-4);
+    assert.ok(Math.abs(size.z - 0.03 * CLEAR_CARD_UNIT_SCALE) < 1e-4);
+
+    scene.dispose();
+  } finally {
+    engine.dispose();
   }
 });
 

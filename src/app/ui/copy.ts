@@ -85,6 +85,7 @@ const CATEGORY_NAMES_EN: Record<GoodzCategory["id"], string> = {
   batchi: "Badges",
   enamel_pin: "Enamel Pins",
   clear_card: "Clear Cards",
+  shikishi: "Shikishi Boards",
   instant_film: "Instant Film",
   acrylic: "Acrylic Charms",
   acrylic_stand: "Acrylic Standees",
@@ -118,13 +119,15 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-enamel-badge-yuzu-tanuki": "Yuzu Tanuki · Baked Enamel Badge",
   "demo-enamel-badge-plique-a-jour": "Plique-à-jour · Stained Glass Badge",
   "demo-enamel-keychain-ice-rabbit": "Ice-Blue Spirit Rabbit · Plique-à-jour Keychain",
-  "demo-clear-card-moontide": "Moontide · Gold-Rim Clear Card"
+  "demo-clear-card-moontide": "Moontide · Gold-Rim Clear Card",
+  "demo-shikishi-sakura-long": "Sakura Blizzard · Copic Shikishi"
 };
 
 const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
   batchi: "缶バッジ",
   enamel_pin: "ピンバッジ",
   clear_card: "クリアカード",
+  shikishi: "色紙",
   instant_film: "フォト風カード",
   acrylic: "アクリルチャーム",
   acrylic_stand: "アクリルスタンド",
@@ -158,7 +161,8 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "demo-enamel-badge-yuzu-tanuki": "ゆず湯のたぬき・エナメルピンバッジ",
   "demo-enamel-badge-plique-a-jour": "プリカジュール・ステンドグラス風バッジ",
   "demo-enamel-keychain-ice-rabbit": "氷藍の霊兎・プリカジュールキーホルダー",
-  "demo-clear-card-moontide": "汐・Moontide 金縁クリアカード"
+  "demo-clear-card-moontide": "汐・Moontide 金縁クリアカード",
+  "demo-shikishi-sakura-long": "桜吹雪・コピック色紙"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {

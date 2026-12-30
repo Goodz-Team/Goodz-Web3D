@@ -13,6 +13,7 @@ export type GoodzCategoryId =
   | "batchi"
   | "enamel_pin"
   | "clear_card"
+  | "shikishi"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
@@ -148,6 +149,41 @@ export function buildItemFromCardDetail(
         ...(tintMapUrl ? { tintMapTextureUrl: tintMapUrl } : {}),
         ...(card.clear_card_caustic_texture ? { causticPoolUrl: card.clear_card_caustic_texture } : {}),
         ...(mergedConfig ? { clearCardConfig: mergedConfig } : {})
+      } as GoodzItem;
+    }
+
+    case "shikishi": {
+      const signatureText =
+        card.shikishi_signature_text?.trim() || card.shikishi_config?.signatureText?.trim() || undefined;
+      const signatureUrl =
+        !signatureText
+          ? (card.shikishi_signature_texture ?? card.hot_stamping_texture ?? undefined)
+          : undefined;
+      const flakesUrl = card.shikishi_flakes_texture ?? card.back_texture ?? undefined;
+      const materialHint = card.goodz_material?.trim().toLowerCase();
+      const artModeHint =
+        materialHint === "color"
+          ? ("color" as const)
+          : materialHint === "lineart"
+            ? ("lineart" as const)
+            : materialHint === "auto"
+              ? ("auto" as const)
+              : undefined;
+      const mergedConfig =
+        card.shikishi_config || artModeHint
+          ? {
+              ...(artModeHint ? { artMode: artModeHint } : {}),
+              ...(card.shikishi_config ?? {})
+            }
+          : undefined;
+      return {
+        ...base,
+        ...(card.base_3d_web ? { modelUrl: card.base_3d_web } : {}),
+        frontTextureUrl: card.main_texture,
+        ...(signatureText ? { signatureText } : {}),
+        ...(signatureUrl ? { signatureTextureUrl: signatureUrl } : {}),
+        ...(flakesUrl ? { goldFlakesTextureUrl: flakesUrl } : {}),
+        ...(mergedConfig ? { shikishiConfig: mergedConfig } : {})
       } as GoodzItem;
     }
 

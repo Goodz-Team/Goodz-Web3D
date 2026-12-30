@@ -4,7 +4,7 @@ import { createCardBagViewer } from "../../runtime/cardBagViewer";
 import type { ViewerRuntime } from "../../runtime/viewerTypes";
 import { assetUrl } from "../assetUrl";
 import type { CategoryViewerOptions } from "../types";
-import { createClearCardMesh } from "./clearCardGeometry";
+import { createClearCardMesh, resolveClearCardGeometry } from "./clearCardGeometry";
 import {
   createClearCardMaterialSystem,
   loadClearCardBitmap,
@@ -34,7 +34,20 @@ export async function createClearCardViewer(
   const causticPoolUrl = resolveAssetUrl(
     item.causticPoolUrl ?? sharedAssets.textures.causticPoolUrl
   );
-  const modelUrl = item.modelUrl ? resolveAssetUrl(item.modelUrl) : undefined;
+  const customModelUrl = item.modelUrl ? resolveAssetUrl(item.modelUrl) : undefined;
+  const geom = resolveClearCardGeometry(item.clearCardConfig);
+  const usesStandardSlabGeometry =
+    !geom.hasCustomSilhouette &&
+    Math.abs(geom.halfWidth - 0.5) < 1e-4 &&
+    Math.abs(geom.halfHeight - 1.2) < 1e-4 &&
+    Math.abs(geom.halfThickness - 0.015) < 1e-4 &&
+    Math.abs(geom.cornerRadius - 0.074) < 1e-4;
+  const sharedSlabModelUrl = sharedAssets.models?.slabModelUrl
+    ? resolveAssetUrl(sharedAssets.models.slabModelUrl)
+    : undefined;
+  const resolvedModelUrl =
+    customModelUrl ?? (usesStandardSlabGeometry ? sharedSlabModelUrl : undefined);
+  const usesGlbModel = Boolean(resolvedModelUrl);
   const mouldTextureUrl = item.mouldTextureUrl ? resolveAssetUrl(item.mouldTextureUrl) : undefined;
   const figureTextureUrl = resolveAssetUrl(item.figureTextureUrl);
   const backFigureTextureUrl = item.backFigureTextureUrl
@@ -90,13 +103,13 @@ export async function createClearCardViewer(
     objectRootName: "clear-card-root",
     visualRootName: "clear-card-visual-root",
     assetRootName: "clear-card-asset-root",
-    ...(modelUrl
-      ? { modelUrl, centerImportedAsset: true }
+    ...(resolvedModelUrl
+      ? { modelUrl: resolvedModelUrl, centerImportedAsset: Boolean(customModelUrl) }
       : {
           createProceduralMeshes: (scene) => [createClearCardMesh(scene, item.clearCardConfig)],
           centerImportedAsset: false
         }),
-    visualRootYawDegrees: 0,
+    visualRootYawDegrees: usesGlbModel ? 180 : 0,
     mobileFramingCentering: false,
     engineAntialias: true,
     scene: CLEAR_CARD_SCENE,
@@ -180,7 +193,7 @@ export async function createClearCardViewer(
           config: item.clearCardConfig,
           postProcessing,
           transparentBackground: options.transparentBackground,
-          isExternalModel: Boolean(modelUrl)
+          isExternalModel: Boolean(customModelUrl)
         });
       } catch (error) {
         bitmaps.mould?.close();

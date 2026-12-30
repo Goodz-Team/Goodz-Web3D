@@ -7,6 +7,7 @@ export type CategoryId =
   | "batchi"
   | "enamel_pin"
   | "clear_card"
+  | "shikishi"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
