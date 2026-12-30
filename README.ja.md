@@ -86,15 +86,17 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 | --- | --- | --- | --- |
 | 缶バッジ | `batchi` | 金属の光沢、ラメ、部分箔、ピンの影 | `CardBag` |
 | オリジナル缶バッジ | `ugc-badge` | 自分の絵柄とフィルムの組み合わせ | `CardBag` |
+| ピンバッジ | `enamel_pin` | 金属の光沢と七宝の凹凸。透かし七宝のキーホルダーにも対応 | `enamelPin*` |
 | フォト風カード | `instant_film` | 紙の質感と金・銀の箔押し | `CardBag` |
 | アクリルチャーム | `acrylic` | 屈折、両面印刷、金属リング | `Glass`、`Sticker`、`CardBag` |
 | アクリルスタンド | `acrylic_stand` | 切り抜いた本体と台座への映り込み | `Glass`、`Sticker` |
 | アクリルブロック | `acrylic_block` | 厚みのある板の側面を通る光（縦型・横型） | `Glass`、`Sticker` |
 | コレクションカード | `card` | ニス、箔、屈折などを重ねる24段階の処理 | `Card`、`CardBag` |
 | オリジナルカード | `ugc-card` | 表裏の絵柄と加工マスク | `CardBag`、`Card_Lit` |
+| クリアカード | `clear_card` | 透明な樹脂と両面印刷。金属の縁取りも選択可能 | `clearCard*` |
 | ブラインドパック | `physical` | 表裏の金属光沢と貼り替えられるシール | `CardBag` |
 
-全9カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
+全11カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
 
 ## 描画と実装のポイント
 
@@ -102,12 +104,14 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 
 テクスチャのデコードから箔の反射光の合成、環境反射、トーンマッピングまでをリニア色空間で処理します。EXR 反射プローブの先読みと段階的なフィルタリング、リアルタイムの影、ブルームや色調の調整にも対応します。
 
-### 2. 4系統の GLSL シェーダー
+### 2. 6系統の GLSL シェーダー
 
 - `CardBag`（`src/cardbag/`）は金属、ラメ、箔押し、キューブマップを使った反射を担当します。
 - `Card`（`src/card/`）はライトに依存せず、箔やニス、コート、屈折を重ねます。
 - `Card_Lit`（`src/categories/ugc-card/cardLit/`）は複数の加工マップを `sampler2DArray` にまとめ、WebGL 2 のテクスチャユニットを節約します。
 - `Glass` と `Sticker`（`src/categories/acrylic/`）は奥の印刷面を `RenderTargetTexture` に描き、透明な板ごしの屈折を表現します。
+- `enamelPin*`（`src/categories/enamel-pin/`）では、`enamelPinBroochStudio` が視差で七宝の凹凸を表し、`enamelPinPliqueAJourStudio` が透かし七宝を通る光を再現します。
+- `clearCard*`（`src/categories/clear-card/`）では、`clearCardStudioBackdrop` が背景を描き、`clearCardResinStudio` が樹脂越しに見える背景のずれを再現します。
 
 ### 3. 埋め込み用 SDK
 

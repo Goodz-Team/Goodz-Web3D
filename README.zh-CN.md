@@ -153,21 +153,23 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 ## 支持的电子谷子与卡牌品类
 
-引擎采用轻量 Catalog 注册 + 按品类动态 `import()` 懒加载架构，已覆盖 **9 大品类**：
+引擎采用轻量 Catalog 注册 + 按品类动态 `import()` 懒加载架构，已覆盖 **11 大品类**：
 
 | 品类 | ID | 工艺与视觉亮点 | 着色器家族 |
 | :--- | :--- | :--- | :--- |
 | 🏅 **吧唧** | `batchi` | 金属底材、镭射层、局部烫金、可切换细闪、背面拉丝与别针实时阴影 | `CardBag` |
 | 🎨 **UGC 吧唧** | `ugc-badge` | 支持动态传图 + 多套镀膜 / 镭射膜材质预设自由切换 | `CardBag` |
+| 📌 **金属徽章** | `enamel_pin` | 金属反光与珐琅浮雕，也能做空窗珐琅钥匙链 | `enamelPin*` |
 | 🎞️ **拍立得 / 相纸** | `instant_film` | 相纸表面法线肌理、烫金 / 烫银工艺反光 | `CardBag` |
 | 💎 **亚克力吊坠** | `acrylic` | 多 Pass 玻璃折射、边缘高光、双面夹层贴纸 + 金属钥匙链五金 | `Glass` + `Sticker` + `CardBag` |
 | 🧍 **亚克力立牌** | `acrylic_stand` | 独立立牌与底座结构、玻璃透明折射与环境反射 | `Glass` + `Sticker` |
 | 🧊 **亚克力方砖** | `acrylic_block` | 横款 / 竖款双面印刷方砖、厚侧壁折射与边缘高光 | `Glass` + `Sticker` |
 | 🃏 **多工艺卡牌** | `card` | 24 阶段 Unlit 工艺管线（双层镭射、光油、覆膜、烫金、折光、双层 Fresnel） | `Card` + `CardBag` |
 | ✨ **UGC 卡牌** | `ugc-card` | 动态正背卡图与工艺遮罩，支持光照卡牌与多套材质预设 | `CardBag` + `Card_Lit` |
+| 🪟 **透卡** | `clear_card` | 透明树脂、可选金属包边与双面印刷 | `clearCard*` |
 | 🛍️ **实物包装 / 吧唧包** | `physical` | 盲袋袋身正背面镭射材质 + 可替换封口贴纸 | `CardBag` |
 
-> **内置演示素材说明**：仓库 `public/assets/demo/` 已附带开箱即用的本地示范资产，完整覆盖**全部 9 个品类**（吧唧、UGC 吧唧、相纸、亚克力吊坠、亚克力立牌、亚克力方砖、卡片、UGC 卡牌、实物包装）。示范图与模型仅限本仓库演示使用，详见 [开源协议与演示素材声明](#开源协议与演示素材声明)。
+> **内置演示素材说明**：仓库 `public/assets/demo/` 已附带开箱即用的本地示范资产，完整覆盖**全部 11 个品类**（吧唧、UGC 吧唧、金属徽章、相纸、亚克力吊坠、亚克力立牌、亚克力方砖、卡片、UGC 卡牌、透卡、实物包装）。示范图与模型仅限本仓库演示使用，详见 [开源协议与演示素材声明](#开源协议与演示素材声明)。
 
 ---
 
@@ -177,11 +179,13 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 - 统一在线性色彩空间内完成贴图解码、HDR 箔面与高光能量叠加、环境反射和最终色调映射，告别「靠肉眼硬调参数」的发灰或过曝问题。
 - 内置 **EXR 环境反射探针解码**（支持提前预取与后台渐进式 HDR Prefilter，大幅压缩首帧等待时间）、**实时方向光阴影贴图**与可配置的 **Bloom / Lift-Gamma-Gain** 后处理链。
 
-### 2. 四套自研 GLSL 材质着色器家族
+### 2. 六套自研 GLSL 材质着色器家族
 - **`CardBag` (`src/cardbag/`)**：光照金属、镭射立方体贴图反射、细闪、烫金与五金材质核心，供吧唧、相纸、盲袋与钥匙链复用。
 - **`Card` (`src/card/`)**：Unlit 多阶段卡牌工艺着色器，通过 Cubemap + Ramp + Fresnel 精准还原复杂纸卡覆膜与折光层次。
 - **`Card_Lit` (`src/categories/ugc-card/cardLit/`)**：利用 WebGL2 `sampler2DArray` 打包多张工艺贴图，在严格受限的纹理采样器上限内实现丰富光照卡面。
 - **`Glass & Sticker` (`src/categories/acrylic/`)**：基于局部 `RenderTargetTexture` 只重绘玻璃背后的贴纸层以实现低开销折射，配合独立侧壁高光 Pass 还原厚亚克力立体感。
+- **`enamelPin*` (`src/categories/enamel-pin/`)**：`enamelPinBroochStudio` 用视差表现珐琅浮雕，`enamelPinPliqueAJourStudio` 模拟光线穿过空窗珐琅的效果。
+- **`clearCard*` (`src/categories/clear-card/`)**：`clearCardStudioBackdrop` 绘制背景，`clearCardResinStudio` 模拟光线折射造成的背景偏移。
 
 ### 3. 为真实产品与移动端打磨的嵌入 SDK
 除了独立的演示站点外，Goodz-Web3D 还内置开箱即用的 **ESM & iframe 嵌入能力（`dist/embed/goodz-viewer.es.js`）**：
@@ -257,7 +261,7 @@ Goodz-Web3D/
 │   ├── app/              # 独立演示站壳层（支持中/英双语切换与 Hash 路由）
 │   ├── cardbag/          # CardBag 光照 / 金属 / 镭射 / 烫金着色器系统
 │   ├── card/             # Card 24 阶段 Unlit 卡牌工艺着色器
-│   ├── categories/       # 9 大品类的场景配置、材质预设与懒加载 Viewer
+│   ├── categories/       # 11 大品类的场景配置、材质预设与懒加载 Viewer
 │   ├── config/           # 运行时开关、平台策略与可选 CDN 源站配置
 │   ├── debug/            # 调试 URL 参数、环形缓冲日志与加载时间线
 │   ├── embed/            # 外部接入 ESM SDK（双 Canvas 切换、预载、销毁）
