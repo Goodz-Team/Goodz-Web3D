@@ -219,66 +219,6 @@
   cursor: grabbing;
 }
 
-.lenticular-controls {
-  position: fixed;
-  bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: max-content;
-  max-width: calc(100vw - 28px);
-  padding: 5px 5px 5px 14px;
-  border: 1px solid rgba(255, 248, 233, 0.16);
-  border-radius: 10px;
-  background: rgba(18, 18, 18, 0.9);
-  color: #f6f0e3;
-  font-size: 13px;
-  line-height: 1.4;
-  pointer-events: auto;
-}
-
-.lenticular-controls span {
-  margin-right: 8px;
-  text-wrap: balance;
-}
-
-.lenticular-controls .nav-button {
-  min-width: 60px;
-  flex: none;
-}
-
-.lenticular-controls .lenticular-play {
-  min-width: 98px;
-  background: #7fd7ce;
-  color: #101d1c;
-}
-
-.lenticular-play::before {
-  content: "";
-  border: 6px solid transparent;
-  border-left: 9px solid currentColor;
-  border-right: 0;
-}
-
-.lenticular-play[data-playing]::before {
-  width: 4px;
-  height: 12px;
-  border: solid currentColor;
-  border-width: 0 3px;
-}
-
-@media (max-width: 360px), (max-height: 400px) {
-  .lenticular-controls {
-    padding: 5px;
-  }
-
-  .lenticular-controls span {
-    display: none;
-  }
-}
-
 @media (max-width: 560px) {
   .viewer-title {
     max-width: calc(100vw - 132px);
