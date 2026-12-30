@@ -403,6 +403,38 @@
               materialCollection: emptyCollection("THBH_Rarity4_56", ["Mat_CardFace_THBH_56"], ["Mat_CardMid_002"], ["Mat_CardBack_003"])
             })
         },
+        "demo-tidal-reverie": {
+          label: "Lenticular Card — 鲸跃日夜",
+          ja: "昼と夜を跳ぶクジラ",
+          detail: () =>
+            makeCardDetail({
+              id: "demo-tidal-reverie",
+              type: "lenticular_card",
+              name: "鲸跃日夜",
+              front: "./assets/demo/card/tidal-reverie/moonrise.webp",
+              extras: {
+                base_img_ui: "./assets/demo/card/lenticular/tidal-reverie.webp",
+                lens_lpi: 75,
+                frame_textures: ["./assets/demo/card/tidal-reverie/sunset.webp"]
+              }
+            })
+        },
+        "demo-apet-75-print": {
+          label: "Lenticular Card — 75 线双变光栅卡",
+          ja: "75 LPI チェンジングカード",
+          detail: () =>
+            makeCardDetail({
+              id: "demo-apet-75-print",
+              type: "lenticular_card",
+              name: "75 线双变光栅卡",
+              front: "./assets/demo/card/moonwing/flight.webp",
+              extras: {
+                base_img_ui: "./assets/demo/card/apet/print-75.webp",
+                lens_lpi: 75,
+                frame_textures: ["./assets/demo/card/moonwing/rest.webp"]
+              }
+            })
+        },
         "instant-film-gold": {
           ja: "フォト風カード・黄昏の天文台（金箔）",
           label: "Instant Film — Twilight Gold Foil",
@@ -780,10 +812,12 @@
       langBtn.addEventListener("click", () => switchLanguage(locale === "en" ? "zh" : "en"));
       langAlt.addEventListener("click", () => switchLanguage(locale === "ja" ? "zh" : "ja"));
 
+      const requestedPreset = new URLSearchParams(window.location.search).get("preset");
       for (const [key, entry] of Object.entries(PRESETS)) {
         const option = document.createElement("option");
         option.value = key;
         option.textContent = entry.label;
+        if (key === requestedPreset) option.selected = true;
         presetSelect.appendChild(option);
       }
 

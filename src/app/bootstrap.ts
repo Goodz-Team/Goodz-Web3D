@@ -1,7 +1,7 @@
 import "./app.css";
 import { LOCAL_DEMO_CATEGORIES } from "../categories";
 import { writeDebugLog } from "../debug/log";
-import { parseRoute, setRoute } from "./router";
+import { itemHash, parseRoute, setRoute } from "./router";
 import { renderCatalogScreen } from "./ui/catalog/catalog";
 import {
   detectAppLocale,
@@ -51,6 +51,12 @@ export function bootstrapApp() {
   }
 
   function renderItem(route: ReturnType<typeof parseRoute> & { view: "item" }) {
+    const hash = itemHash(route.category, route.item);
+    const current = window.location.hash;
+    const path = current.split("?")[0];
+    if (path !== hash) {
+      window.history.replaceState(window.history.state, "", hash + current.slice(path.length));
+    }
     const copy = getAppCopy();
     document.title = `${getItemDisplayName(route.item)} - ${copy.brand}`;
     appRoot.dataset.view = "viewer";
@@ -60,20 +66,16 @@ export function bootstrapApp() {
   let renderedUrl: string;
 
   function renderRoute() {
-    renderedUrl = window.location.href;
     const route = parseRoute();
-
     if (route.view === "home") {
       renderHome();
-      return;
-    }
-
-    if (route.view === "category") {
+    } else if (route.view === "category") {
       renderCategory(route);
-      return;
+    } else {
+      renderItem(route);
     }
-
-    renderItem(route);
+    // Opening an older item link can replace the hash during rendering.
+    renderedUrl = window.location.href;
   }
 
   appRoot.addEventListener("click", (event) => {

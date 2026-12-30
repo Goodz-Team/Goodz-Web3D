@@ -129,6 +129,8 @@ Vite 启动后（默认端口 `5173`），在浏览器中打开即可体验：
 - **演示站点首页（支持中 / 英双语切换）**：`http://localhost:5173/`（也可直接指定 `http://localhost:5173/?lang=zh` 或 `http://localhost:5173/?lang=en`）
 - **零后端 Embed SDK 演练场**：`http://localhost:5173/embed-demo.html` — 内置跨品类直传 `cardDetail` 预设，支持实时编辑 JSON、控制旋转、切换透明背景与导出 PNG 截图 / Alpha Map。
 
+在已有品类下新增作品时，把素材放在 `public/assets/demo/`，在[对应品类](./src/categories/README.md)的 `catalog.ts` 中用唯一 ID 注册条目。展厅会自动列出作品，通过 `#/<品类 ID>/<作品 ID>` 即可打开通用 3D 详情页。作品 ID 以 `demo-` 开头且短名可用时，展厅链接会省略该前缀。原链接仍然有效。测试不同图片或材质时，可直接编辑演练场预设。
+
 ### 4. 生产构建、本地预览与校验
 
 ```bash
@@ -151,7 +153,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 ## 支持的电子谷子与卡牌品类
 
-引擎采用轻量 Catalog 注册 + 按品类动态 `import()` 懒加载架构。下面以 **9 种**为例，全部品类见文末的[详细内容](#详细内容)：
+查看器通过动态 `import()` 按需加载。下表列出 **10 个品类**，完整列表见文末的[详细内容](#详细内容)。
 
 | 品类 | ID | 工艺与视觉亮点 | 着色器家族 |
 | :--- | :--- | :--- | :--- |
@@ -163,9 +165,10 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 | 🧊 **亚克力方砖** | `acrylic_block` | 横款 / 竖款双面印刷方砖、厚侧壁折射与边缘高光 | `Glass` + `Sticker` |
 | 🃏 **多工艺卡牌** | `card` | 24 阶段 Unlit 工艺管线（双层镭射、光油、覆膜、烫金、折光、双层 Fresnel） | `Card` + `CardBag` |
 | ✨ **UGC 卡牌** | `ugc-card` | 动态正背卡图与工艺遮罩，支持光照卡牌与多套材质预设 | `CardBag` + `Card_Lit` |
+| 🦋 **[光栅卡](./src/categories/lenticular-card/README.md)** | `lenticular_card` | 双图随视角变化，竖向柱镜反光，支持 75 线竖版和横版双图 | `Lenticular` |
 | 🛍️ **实物包装 / 吧唧包** | `physical` | 盲袋袋身正背面镭射材质 + 可替换封口贴纸 | `CardBag` |
 
-> **内置演示素材说明**：仓库 `public/assets/demo/` 已附带开箱即用的本地示范资产，每个品类都有。示范图与模型仅限本仓库演示使用，详见 [开源协议与演示素材声明](#开源协议与演示素材声明)。
+> 仓库 `public/assets/demo/` 下的本地示例覆盖各个品类。示范图与模型仅限本仓库演示使用，详见[开源协议与演示素材声明](#开源协议与演示素材声明)。
 
 ---
 
@@ -176,6 +179,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 - 内置 **EXR 环境反射探针解码**（支持提前预取与后台渐进式 HDR Prefilter，大幅压缩首帧等待时间）、**实时方向光阴影贴图**与可配置的 **Bloom / Lift-Gamma-Gain** 后处理链。
 
 ### 2. 自研 GLSL 材质着色器家族
+- **`Lenticular`** 用柱镜折射计算两张图的透光比例，用距离和入射角计算印刷层的明暗，用柱镜和外膜微法线计算场景灯和环境反射。缩小时保留整道柱镜的平均反光。
 - **`CardBag` (`src/cardbag/`)**：光照金属、镭射立方体贴图反射、细闪、烫金与五金材质核心，供吧唧、相纸、盲袋与钥匙链复用。
 - **`Card` (`src/card/`)**：Unlit 多阶段卡牌工艺着色器，通过 Cubemap + Ramp + Fresnel 精准还原复杂纸卡覆膜与折光层次。
 - **`Card_Lit` (`src/categories/ugc-card/cardLit/`)**：利用 WebGL2 `sampler2DArray` 打包多张工艺贴图，在严格受限的纹理采样器上限内实现丰富光照卡面。
@@ -239,6 +243,26 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 ```
 
 如需通过 iframe 嵌入，部署 `dist/embed.html` 后传入查询参数（`cardId` / `ugcId`、`apiBaseUrl`、`v` / `assetVersion`、`pixelRatio`、`preview=1`、`transparentBackground=true`、`showSparkleToggle=1`、`regionWidth`、`regionCenterX`、`regionCenterY`）即可。
+
+### 制作双图光栅卡
+
+把下面的 `cardDetail` 传给上例的 `mountGoodzViewer`，或粘贴到 [Embed SDK 演练场](http://localhost:5173/embed-demo.html?preset=demo-apet-75-print)并点击「应用 JSON」。
+
+```json
+{
+  "card": {
+    "id": "moonwing",
+    "type": "lenticular_card",
+    "name": "Moonlit Wings",
+    "lens_lpi": 75,
+    "base_img_ui": "./assets/demo/card/moonwing/flight.webp",
+    "main_texture": "./assets/demo/card/moonwing/flight.webp",
+    "frame_textures": ["./assets/demo/card/moonwing/rest.webp"]
+  }
+}
+```
+
+制作新卡时，换成自己的 `id`、`name` 和两张等宽等高的原图。正视显示 `main_texture`，左右倾斜显示 `frame_textures[0]`。`lens_lpi` 填数字 `75` 时自动生成竖版交错印版，正反两面的图案和双变效果一致。推荐 **1270 × 1760 像素**，每张最长边不超过 **2048 像素**。省略该字段时使用[横版双图卡](./src/categories/lenticular-card/README.md)。
 
 ---
 

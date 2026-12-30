@@ -8,7 +8,7 @@
 
 - `goodz-viewer.ts`：导出 ESM 接入 API（`mountGoodzViewer`、`mountGoodzViewerPreview`、`warmupGoodzViewerCommon`），管理双 canvas 切换、loading/error UI、实例级资源 base/version、预载（`preload`）、朝向控制（`setRotation` / `getRotation`）、截图/Alpha Map 导出与生命周期销毁。支持三种数据来源：`cardDetail`（推荐，直传 JSON 不依赖后端）、`cardId`（经 `/api/card-detail`）和 `ugcId`（经 `/api/ugc-detail`）。
 - `cardDetailApi.ts`：请求 `/api/card-detail` 与 `/api/ugc-detail` 的类型定义与 fetch 封装。
-- `cardDetailItem.ts`：将 `CardDetailResult` 转换为各品类（`batchi`、`instant_film`、`acrylic`、`acrylic_stand`、`card`、`physical`、`ugc-badge`、`ugc-card`）的 viewer item。
+- `cardDetailItem.ts` 将 `CardDetailResult` 转换为各品类（`batchi`、`instant_film`、`acrylic`、`acrylic_stand`、`card`、`physical`、`ugc-badge`、`ugc-card`、`lenticular_card`）的 viewer item。[双图光栅卡](../categories/lenticular-card/README.md) 的两幅正面图分别来自 `main_texture` 和 `frame_textures[0]`。
 - `embedSurface.ts`：嵌入样式、canvas、加载/错误提示、展示区域调试层及细闪开关。
 - `embedDisposal.ts`：统一销毁 viewer、WebGL context 与相关 DOM/监听器。
 - `serialTaskQueue.ts`：按调用顺序串行执行异步场景构建，单次失败不阻断后续任务。

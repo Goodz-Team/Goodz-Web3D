@@ -129,6 +129,8 @@ Once Vite starts (default port `5173`), open in your browser:
 - **Demo Showcase App (EN / 中文 toggleable)**: `http://localhost:5173/` (or `http://localhost:5173/?lang=en` / `http://localhost:5173/?lang=zh`)
 - **Zero-Backend Embed SDK Playground**: `http://localhost:5173/embed-demo.html` — switch presets, edit `cardDetail` JSON live, control rotation, toggle transparent background, and export PNG screenshots or alpha maps.
 
+To add a work to the showcase, place its artwork under `public/assets/demo/` and register an item with a unique ID in the [category](./src/categories/README.md)'s `catalog.ts`. The gallery lists the new item automatically. Open it in the shared 3D viewer at `#/<category-id>/<item-id>`. Gallery links omit the `demo-` prefix from item IDs when the shorter ID is available. Existing links still work. To try different images or materials, edit the preset in the playground.
+
 ### 4. Production Build, Preview & Verification
 
 ```bash
@@ -151,7 +153,7 @@ Deploy the generated `dist/` folder to any static host (Nginx, Cloudflare Pages,
 
 ## Supported Categories
 
-Lightweight catalog registration paired with dynamic `import()` lazy-loading. The **9 categories** below are examples. See [Details](#details) at the end of this page for the full list:
+Viewers load on demand via dynamic `import()`. The table shows **10 example categories**. See [Details](#details) for the full list.
 
 | Category | ID | Craft & Visual Highlights | Shader Family |
 | :--- | :--- | :--- | :--- |
@@ -163,9 +165,10 @@ Lightweight catalog registration paired with dynamic `import()` lazy-loading. Th
 | 🧊 **Acrylic Blocks** | `acrylic_block` | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights | `Glass` + `Sticker` |
 | 🃏 **Collectible Cards** | `card` | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel) | `Card` + `CardBag` |
 | ✨ **UGC Cards** | `ugc-card` | Dynamic front/back artwork & craft masks with lit card shaders & presets | `CardBag` + `Card_Lit` |
+| 🦋 **[Lenticular Cards (光栅)](./src/categories/lenticular-card/README.md)** | `lenticular_card` | Angle-dependent images and reflections along vertical lenses, with a 75 LPI portrait format and a two-image landscape format | `Lenticular` |
 | 🛍️ **Foil Packs** | `physical` | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker | `CardBag` |
 
-> **Built-in Demo Assets**: This repository includes ready-to-run local demo assets under `public/assets/demo/` for every category. Demo artwork is provided for demonstration only — see [License & Demo Assets Notice](#license--demo-assets-notice).
+> Local samples live under `public/assets/demo/`. Use these assets only to demonstrate this repository. See [License & Demo Assets Notice](#license--demo-assets-notice).
 
 ---
 
@@ -176,6 +179,7 @@ Lightweight catalog registration paired with dynamic `import()` lazy-loading. Th
 - Built-in **EXR reflection probe decoding** (with prefetch & progressive background HDR prefiltering), **real-time directional shadow maps**, and configurable **Bloom + Lift/Gamma/Gain** post-processing.
 
 ### 2. Custom GLSL Shader Families
+- **`Lenticular`** uses refraction to determine how much of each image is visible. The print receives direct light. The curved lenses and textured coating reflect the lamps and the environment. At small sizes the shader averages the reflections across each lens.
 - **`CardBag` (`src/cardbag/`)**: Lit metallic, laser cubemap reflection, glitter sparkle, hot-stamping, and hardware shaders shared by badges, instant film, foil packs, and keyrings.
 - **`Card` (`src/card/`)**: Unlit multi-stage card craft shader reproducing layered foil, varnish, coating, hot-stamping, and refraction via cubemaps + ramps + dual Fresnel.
 - **`Card_Lit` (`src/categories/ugc-card/cardLit/`)**: Packs 2D craft maps into a WebGL2 `sampler2DArray` to deliver rich lit card surfaces within WebGL2's 16-texture-unit limit.
@@ -239,6 +243,26 @@ Embed an interactive 3D collectible into any web page in just a few lines:
 ```
 
 For iframe embedding, deploy `dist/embed.html` and pass query parameters (`cardId` / `ugcId`, `apiBaseUrl`, `v` / `assetVersion`, `pixelRatio`, `preview=1`, `transparentBackground=true`, `showSparkleToggle=1`, `regionWidth`, `regionCenterX`, `regionCenterY`).
+
+### Make a lenticular card 光栅
+
+Pass this `cardDetail` to `mountGoodzViewer` in the example above, or paste it into the [Embed SDK Playground](http://localhost:5173/embed-demo.html?preset=demo-apet-75-print) and apply the JSON.
+
+```json
+{
+  "card": {
+    "id": "moonwing",
+    "type": "lenticular_card",
+    "name": "Moonlit Wings",
+    "lens_lpi": 75,
+    "base_img_ui": "./assets/demo/card/moonwing/flight.webp",
+    "main_texture": "./assets/demo/card/moonwing/flight.webp",
+    "frame_textures": ["./assets/demo/card/moonwing/rest.webp"]
+  }
+}
+```
+
+For a new card, choose an `id` and `name` and supply two images of equal dimensions. The front view shows `main_texture`. Tilting left or right reveals `frame_textures[0]`. Set `lens_lpi` to the number `75` for an automatically interlaced portrait print. Both sides show the same two images with the same tilt response. Use **1270 × 1760 px** for best fit, with a maximum of **2048 px** on the longer edge. Omit `lens_lpi` for the [landscape format](./src/categories/lenticular-card/README.md).
 
 ---
 

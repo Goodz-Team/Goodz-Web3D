@@ -140,6 +140,7 @@ type CardBagViewerLights = {
     shadowSources?: Partial<UnityCardBagDirectionalShadowSources>;
   };
   shadow: {
+    enabled?: boolean;
     keyLightId: string;
     violetLightId?: string;
     keySettings?: UnityDirectionalShadowSettings;
@@ -570,7 +571,7 @@ export async function createCardBagViewer({
     throw new Error("Missing CardBag material fill light config");
   }
 
-  const enableRuntimeUnityShadows = UNITY_SHADOWS.enabled;
+  const enableRuntimeUnityShadows = UNITY_SHADOWS.enabled && lightSpecs.shadow.enabled !== false;
   const shadowSystem = createUnityCardBagShadowSystem({
     scene,
     camera,
@@ -586,7 +587,7 @@ export async function createCardBagViewer({
   writeDebugLog("info", debugEvent(debugPrefix, "unity.shadows.setup"), {
     ...shadowSystem.getDebugState(),
     skipped: UNITY_SHADOWS.enabled && !enableRuntimeUnityShadows,
-    skipReason: null
+    skipReason: lightSpecs.shadow.enabled === false ? "disabled-by-viewer" : null
   });
 
   const postProcessingStartedAt = performance.now();
