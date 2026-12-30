@@ -8,6 +8,7 @@
 
 import type { ClearCardConfig } from "../categories/clear-card/types";
 import type { EnamelCharmConfig, PliqueAJourConfig } from "../categories/enamel-pin/types";
+import type { ShikishiConfig } from "../categories/shikishi/types";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
 export type CardMaterialCollection = {
@@ -73,6 +74,14 @@ export type CardDetail = {
   clear_card_caustic_texture?: string | null;
   /** Optional generic clear-card geometry/alloy/craft/optics/backdrop configuration for `type: "clear_card"`. */
   clear_card_config?: ClearCardConfig | null;
+  /** Optional dynamic calligraphy text (e.g. `"花咲\nひより"` or `"樱吹雪"`) rendered directly as metallic pen signature for `type: "shikishi"`. */
+  shikishi_signature_text?: string | null;
+  /** Optional metallic gold paint-pen signature mask URL for `type: "shikishi"` (falls back to `hot_stamping_texture`). */
+  shikishi_signature_texture?: string | null;
+  /** Optional back gold-leaf flakes mask URL overriding the shared shikishi flakes texture. */
+  shikishi_flakes_texture?: string | null;
+  /** Optional physical dimensions, ink mode, signature placement, and backdrop configuration for `type: "shikishi"`. */
+  shikishi_config?: ShikishiConfig | null;
 };
 
 export type FetchCardDetailOptions = {

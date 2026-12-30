@@ -6,6 +6,7 @@ import type { ClearCardItem, ClearCardSharedAssets } from "./clear-card/catalog"
 import type { EnamelPinItem, EnamelPinSharedAssets } from "./enamel-pin/catalog";
 import type { FilmItem, FilmSharedAssets } from "./film/catalog";
 import type { PhysicalPackItem, PhysicalPackSharedAssets } from "./physical/pack/catalog";
+import type { ShikishiItem, ShikishiSharedAssets } from "./shikishi/catalog";
 import type { StandeeItem, StandeeSharedAssets } from "./standee/catalog";
 import type { UgcBadgeItem, UgcBadgeSharedAssets } from "./ugc-badge/catalog";
 import type { UgcCardItem, UgcCardSharedAssets } from "./ugc-card/catalog";
@@ -116,6 +117,18 @@ export async function createGoodzViewer(
           importStartedAt,
           () => import("./clear-card/viewer"),
           (viewerModule) => viewerModule.createClearCardViewer
+        );
+      }
+      case "shikishi": {
+        return createTimedCategoryViewer(
+          canvas,
+          category.id,
+          item as ShikishiItem,
+          category.sharedAssets as ShikishiSharedAssets,
+          options,
+          importStartedAt,
+          () => import("./shikishi/viewer"),
+          (viewerModule) => viewerModule.createShikishiViewer
         );
       }
       case "instant_film": {

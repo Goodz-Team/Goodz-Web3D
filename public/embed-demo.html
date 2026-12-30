@@ -553,6 +553,43 @@
               }
             })
         },
+        "shikishi-sakura-long": {
+          ja: "色紙・桜吹雪（コピック）",
+          label: "Shikishi — 樱吹雪 · Copic 色纸（长发）",
+          detail: () =>
+            makeCardDetail({
+              id: 16,
+              type: "shikishi",
+              name: "樱吹雪 · Copic 签绘色纸",
+              front: "./assets/demo/shikishi/sakura-long-front.webp",
+              extras: {
+                base_img_ui: "./assets/demo/shikishi/sakura-long-thumb.webp",
+                shikishi_signature_text: null,
+                shikishi_signature_texture: "./assets/demo/shikishi/sakura-autograph.webp"
+              }
+            })
+        },
+        "shikishi-batch-template": {
+          ja: "色紙・汎用テンプレート（キャラ画像＋文字）",
+          label: "Shikishi — 批量通用模板（人物图 + 任意文字）",
+          detail: () =>
+            makeCardDetail({
+              id: 17,
+              type: "shikishi",
+              name: "绯雪 · 桜狐签绘色纸",
+              front: "./assets/demo/standee/hiyu/front.webp",
+              extras: {
+                base_img_ui: "./assets/demo/standee/hiyu/thumbnail.webp",
+                shikishi_signature_text: "绯雪\nひゆ",
+                shikishi_config: {
+                  artMode: "auto",
+                  artFit: "contain",
+                  artPaddingMm: 4,
+                  signatureFinish: "gold"
+                }
+              }
+            })
+        },
         "physical-pack": {
           ja: "ブラインドパック・ゴロゴロ王国 (PUKD1)",
           label: "Foil Pack — Purr Kingdom (PUKD1)",

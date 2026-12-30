@@ -518,9 +518,11 @@ varying vec3 vLocalNormal;
 varying vec3 vWorldPosition;
 
 void main(void) {
-  // Recover right-handed card coordinates (+X right, +Y up, +Z front) from Babylon LH mesh space.
-  vCardPos = vec3(position.x, position.y, -position.z) / max(cardScale, 1.0e-5);
-  vLocalNormal = normalize(vec3(normal.x, normal.y, -normal.z));
+  // Automatically adapt to both Babylon LH procedural meshes (det > 0, -Z front) and
+  // standard glTF 2.0 RH .glb meshes under Babylon's __root__ Z-flip (det < 0, +Z front).
+  float handSign = dot(cross(world[0].xyz, world[1].xyz), world[2].xyz) < 0.0 ? -1.0 : 1.0;
+  vCardPos = vec3(position.x, position.y, -position.z * handSign) / max(cardScale, 1.0e-5);
+  vLocalNormal = normalize(vec3(normal.x, normal.y, -normal.z * handSign));
   vWorldPosition = (world * vec4(position, 1.0)).xyz;
   gl_Position = worldViewProjection * vec4(position, 1.0);
 }`;
@@ -784,10 +786,11 @@ void main(void) {
   vec3 wx = normalize(world[0].xyz);
   vec3 wy = normalize(world[1].xyz);
   vec3 wz = normalize(world[2].xyz);
+  float handSign = dot(cross(wx, wy), wz) < 0.0 ? -1.0 : 1.0;
   mat3 M = mat3(
     vec3( wx.x,  wx.y, -wx.z),
     vec3( wy.x,  wy.y, -wy.z),
-    vec3(-wz.x, -wz.y,  wz.z)
+    vec3(-wz.x, -wz.y,  wz.z) * handSign
   );
   mat3 MT = transposeMat3(M);
 

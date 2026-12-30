@@ -10,6 +10,7 @@ import {
   type PhysicalPackCategory,
   type PhysicalPackItem
 } from "./physical/pack/catalog";
+import { SHIKISHI_CATEGORY, type ShikishiCategory, type ShikishiItem } from "./shikishi/catalog";
 import { STANDEE_CATEGORY, type StandeeCategory, type StandeeItem } from "./standee/catalog";
 import { UGC_BADGE_CATEGORY, type UgcBadgeCategory, type UgcBadgeItem } from "./ugc-badge/catalog";
 import { UGC_CARD_CATEGORY, type UgcCardCategory, type UgcCardItem } from "./ugc-card/catalog";
@@ -18,6 +19,7 @@ export type GoodzCategory =
   | BathiCategory
   | EnamelPinCategory
   | ClearCardCategory
+  | ShikishiCategory
   | FilmCategory
   | AcrylicCategory
   | StandeeCategory
@@ -30,6 +32,7 @@ export type GoodzItem =
   | BathiItem
   | EnamelPinItem
   | ClearCardItem
+  | ShikishiItem
   | FilmItem
   | AcrylicItem
   | StandeeItem
@@ -43,6 +46,7 @@ export const GOODZ_CATEGORIES = [
   BATHI_CATEGORY,
   ENAMEL_PIN_CATEGORY,
   CLEAR_CARD_CATEGORY,
+  SHIKISHI_CATEGORY,
   FILM_CATEGORY,
   ACRYLIC_CATEGORY,
   STANDEE_CATEGORY,
