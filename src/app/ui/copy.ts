@@ -91,6 +91,7 @@ const CATEGORY_NAMES_EN: Record<GoodzCategory["id"], string> = {
   acrylic_stand: "Acrylic Standees",
   acrylic_block: "Acrylic Blocks",
   card: "Collectible Cards",
+  lenticular_card: "Lenticular Cards",
   physical: "Foil Packs",
   "ugc-badge": "UGC Badges",
   "ugc-card": "UGC Cards"
@@ -103,6 +104,8 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "wts1-8": "Xingxing",
   "thbh1-59": "Jing",
   "thbh1-56": "Shoggoth",
+  "demo-tidal-reverie": "Tidal Reverie",
+  "demo-apet-75-print": "75 LPI Flip Card",
   "demo-twilight-gold": "Twilight Observatory · Gold Foil",
   "demo-sakura-silver": "Sakura Terrarium · Silver Foil",
   "cube-001": "Twilight Observatory · Landscape",
@@ -133,6 +136,7 @@ const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
   acrylic_stand: "アクリルスタンド",
   acrylic_block: "アクリルブロック",
   card: "コレクションカード",
+  lenticular_card: "レンチキュラーカード",
   physical: "ブラインドパック",
   "ugc-badge": "オリジナル缶バッジ",
   "ugc-card": "オリジナルカード"
@@ -145,6 +149,8 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "wts1-8": "ショウジョウ",
   "thbh1-59": "静",
   "thbh1-56": "ショゴス",
+  "demo-tidal-reverie": "昼と夜を跳ぶクジラ",
+  "demo-apet-75-print": "75 LPI チェンジングカード",
   "demo-twilight-gold": "黄昏の天文台・金箔",
   "demo-sakura-silver": "桜のテラリウム・銀箔",
   "cube-001": "黄昏の天文台・横型",

@@ -92,7 +92,10 @@ function createDirectionalShadowBinding(
   light.autoCalcShadowZBounds = true;
   light.shadowOrthoScale = settings.shadowOrthoScale;
 
-  const generator = new ShadowGenerator(settings.mapSize, light, false, camera);
+  // Both the shadow texture and its depth attachment must fit on this device.
+  const { maxTextureSize, maxRenderTextureSize } = light.getScene().getEngine().getCaps();
+  const targetSize = Math.min(settings.mapSize, maxTextureSize, maxRenderTextureSize);
+  const generator = new ShadowGenerator(targetSize, light, false, camera);
   generator.bias = settings.babylonBias;
   generator.normalBias = settings.babylonNormalBias;
   generator.frustumEdgeFalloff = settings.frustumEdgeFalloff;
@@ -101,7 +104,7 @@ function createDirectionalShadowBinding(
   generator.transparencyShadow = transparentCasters;
 
   const shadowMap = generator.getShadowMapForRendering() ?? generator.getShadowMap();
-  const mapSize = shadowMap?.getSize().width ?? settings.mapSize;
+  const mapSize = shadowMap?.getSize().width ?? targetSize;
   const depthValues = new Vector2(1, 1);
   const updateDepthValues = () => {
     const depthMin = light.getDepthMinZ(camera);
@@ -112,6 +115,7 @@ function createDirectionalShadowBinding(
 
   return {
     generator,
+    mapSize,
     binding: {
       enabled: true,
       texture: shadowMap,
@@ -208,8 +212,8 @@ export function createUnityCardBagShadowSystem({
         enabled,
         depthIsFloat,
         transparentCasters,
-        keyMapSize: keySettings.mapSize,
-        violetMapSize: violetSettings.mapSize,
+        keyMapSize: keyShadow?.mapSize ?? 0,
+        violetMapSize: violetShadow?.mapSize ?? 0,
         keyTexture: Boolean(keyShadow?.binding.texture),
         violetTexture: Boolean(violetShadow?.binding.texture)
       };

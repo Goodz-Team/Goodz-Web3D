@@ -19,6 +19,7 @@ export type GoodzCategoryId =
   | "acrylic_stand"
   | "acrylic_block"
   | "card"
+  | "lenticular_card"
   | "physical"
   | "ugc-badge"
   | "ugc-card";
@@ -27,6 +28,23 @@ const UGC_CARD_FRONT_MATERIAL_NAMES = new Set([
   ...UGC_CARD_FRONT_MATERIALS.map((material) => material.unityMaterialName),
   ...UGC_CARD_FRONT_CARD_LIT_MATERIALS.map((material) => material.unityMaterialName)
 ]);
+
+// 预览由挂载入口决定，避免与外部 JSON 中的同名字段冲突。
+const samplePreview = Symbol("samplePreview");
+type DisplayDetail = CardDetailResult & { [samplePreview]?: true };
+
+export function selectFrontTexture(detail: CardDetailResult, preview: boolean): DisplayDetail {
+  if (!preview) return detail;
+
+  const sample = detail.card.main_texture_sample;
+  if (typeof sample !== "string" || !sample.trim()) {
+    throw new Error("Goodz preview detail has no SAMPLE front texture");
+  }
+  const card = { ...detail.card, main_texture: sample, base_img_ui: sample };
+  // 只有第一帧有水印预览图。不要让原始第二帧进入预览缓存或纹理加载流程。
+  if (card.type.toLowerCase() === "lenticular_card") delete card.frame_textures;
+  return { ...detail, card, [samplePreview]: true };
+}
 
 export function mapCardTypeToCategoryId(
   card: CardDetail,
@@ -60,7 +78,7 @@ function resolveClearCardMetalPresetHint(value?: string): ClearCardMetalPreset |
 
 export function buildItemFromCardDetail(
   categoryId: GoodzCategoryId,
-  result: CardDetailResult
+  result: DisplayDetail
 ): GoodzItem {
   const { card, materials } = result;
   const base = {
@@ -206,6 +224,32 @@ export function buildItemFromCardDetail(
         backGlossOilMaskTextureUrl: card.gloss_varnish_texture_back ?? undefined,
         backNormalTextureUrl: card.normal_map_texture_back ?? undefined
       } as GoodzItem;
+
+    case "lenticular_card": {
+      const second = Array.isArray(card.frame_textures) ? card.frame_textures[0] : undefined;
+      const secondTextureUrl = typeof second === "string" ? second.trim() : "";
+      if (card.lens_lpi === 75) {
+        const frontTextureUrl = typeof card.main_texture === "string" ? card.main_texture.trim() : "";
+        // 预览沿用竖版构图和默认卡背，水印单图不参与双变制版。
+        if (result[samplePreview]) return { ...base, portrait: true, frontTextureUrl };
+        if (!frontTextureUrl || !secondTextureUrl) {
+          throw new Error("75 线双变光栅卡需要 main_texture 和 frame_textures[0]");
+        }
+        return {
+          ...base,
+          kind: "print",
+          lensLpi: card.lens_lpi,
+          frontTextureUrl,
+          secondTextureUrl
+        };
+      }
+      return {
+        ...base,
+        frontTextureUrl: card.main_texture,
+        ...(secondTextureUrl ? { secondTextureUrl } : {}),
+        ...(card.main_texture_back ? { backTextureUrl: card.main_texture_back } : {})
+      };
+    }
 
     case "instant_film":
       return {

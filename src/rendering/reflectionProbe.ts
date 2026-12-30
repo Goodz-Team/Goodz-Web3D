@@ -262,6 +262,34 @@ export async function prefetchUnityReflectionProbeData(
   return { preparedCube, faceSize };
 }
 
+function prefilterCube(scene: Scene, texture: RawCubeTexture, quality: number) {
+  return new HDRFiltering(scene.getEngine(), { quality, hdrScale: 1 }).prefilter(texture);
+}
+
+function restoreReflectionProbe(scene: Scene, { texture, prefilterMode }: UnityReflectionProbeTexture, quality: number) {
+  const engine = scene.getEngine();
+  const lost = engine.onContextLostObservable.add(() => {
+    const cube = texture.getInternalTexture();
+    if (!cube) return;
+    // HDRFiltering 会将 GPU 纹理改为半精度，但 Babylon 重建时使用的 EXR 六面仍是 Float32。
+    cube.type = Constants.TEXTURETYPE_FLOAT;
+    // 未做预滤波的 RawCubeTexture 在 Babylon 9.6 中不会自动注册到重建列表。
+    const cache = engine.getLoadedTexturesCache();
+    if (!cache.includes(cube)) cache.push(cube);
+  });
+  const restored = engine.onContextRestoredObservable.add(() => {
+    if (prefilterMode !== "hdr-filtering") return;
+    // 只从原始六面恢复会丢失按粗糙度生成的各级反射。失败时仍可使用普通 mip。
+    void prefilterCube(scene, texture, quality).catch(error => {
+      writeDebugLog("warn", "unity.reflectionProbe.prefilterFallback", error);
+    });
+  });
+  texture.onDisposeObservable.addOnce(() => {
+    lost.remove();
+    restored.remove();
+  });
+}
+
 async function loadUnityReflectionProbeCube(
   scene: Scene,
   intensity: number,
@@ -314,11 +342,7 @@ async function loadUnityReflectionProbeCube(
         deferred: true
       });
       try {
-        const hdrFiltering = new HDRFiltering(engine, {
-          quality: definition.specularFilteringQuality,
-          hdrScale: 1
-        });
-        await hdrFiltering.prefilter(texture);
+        await prefilterCube(scene, texture, definition.specularFilteringQuality);
         writeLoadingTimelineMark("loading.reflectionProbe.prefilter.done", loadingTimeline, {
           durationMs: loadingDurationSince(prefilterStartedAt),
           deferred: true
@@ -339,11 +363,7 @@ async function loadUnityReflectionProbeCube(
     writeLoadingTimelineMark("loading.reflectionProbe.prefilter.start", loadingTimeline, {
       quality: definition.specularFilteringQuality
     });
-    const hdrFiltering = new HDRFiltering(engine, {
-      quality: definition.specularFilteringQuality,
-      hdrScale: 1
-    });
-    await hdrFiltering.prefilter(texture);
+    await prefilterCube(scene, texture, definition.specularFilteringQuality);
     writeLoadingTimelineMark("loading.reflectionProbe.prefilter.done", loadingTimeline, {
       durationMs: loadingDurationSince(prefilterStartedAt)
     });
@@ -432,6 +452,7 @@ export async function createUnityReflectionProbe(
   }
 
   const { texture, prefilterMode } = probeTexture;
+  restoreReflectionProbe(scene, probeTexture, definition.specularFilteringQuality);
   scene.environmentTexture = texture;
 
   return {

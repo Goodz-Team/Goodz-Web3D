@@ -72,6 +72,26 @@ test("Japanese home can scroll to the final category and playground", options, a
   assert.deepEqual(reachable, [true, true, true]);
 });
 
+test("lenticular controls track window resizes without ResizeObserver and stop on disposal", options, async t => {
+  const centers = await inBrowser(t, "/?lang=en#/", async () => {
+    const { mountLenticularControls } = await import("/src/app/ui/viewer/lenticular.ts");
+    window.ResizeObserver = undefined;
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    document.body.append(canvas);
+    const values = [];
+    const dispose = mountLenticularControls(document.body, canvas, { kind: "print" }, {
+      setDisplayRegion: region => values.push(region.center.x)
+    });
+    canvas.width = 600;
+    window.dispatchEvent(new Event("resize"));
+    dispose();
+    window.dispatchEvent(new Event("resize"));
+    return values;
+  });
+  assert.deepEqual(centers, [160, 300]);
+});
+
 test("history restores both language and route once per URL", options, async t => {
   const states = await inBrowser(t, "/?lang=ja#/", async win => {
     const doc = win.document;

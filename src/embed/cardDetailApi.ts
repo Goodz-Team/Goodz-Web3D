@@ -36,6 +36,10 @@ export type CardDetail = {
   type: string;
   base_img_ui: string;
   main_texture: string;
+  /** 光栅卡正面除主图外的帧，当前只使用第一项，尺寸须与主图一致。 */
+  frame_textures?: string[] | null;
+  /** 光栅卡填 75 启用竖版双变印版，需同时提供 main_texture 和 frame_textures[0]。省略时使用横版。 */
+  lens_lpi?: 75 | null;
   description?: string;
   thumbnail_region?: ThumbnailRegion;
   goodz_material?: string;

@@ -13,6 +13,7 @@ export type CategoryId =
   | "acrylic_stand"
   | "acrylic_block"
   | "card"
+  | "lenticular_card"
   | "physical"
   | "ugc-badge"
   | "ugc-card";

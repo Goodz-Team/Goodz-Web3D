@@ -13,6 +13,7 @@ import { fetchCardDetail, fetchUgcDetail, type CardDetailResult } from "./cardDe
 import {
   buildItemFromCardDetail,
   mapCardTypeToCategoryId,
+  selectFrontTexture,
   type GoodzCategoryId
 } from "./cardDetailItem";
 import { createEmbedDisposal } from "./embedDisposal";
@@ -446,20 +447,6 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
     }
   });
 
-  function selectFrontTexture(detail: CardDetailResult): CardDetailResult {
-    if (!preview) {
-      return detail;
-    }
-    const sample = detail.card.main_texture_sample;
-    if (typeof sample !== "string" || !sample.trim()) {
-      throw new Error("Goodz preview detail has no SAMPLE front texture");
-    }
-    return {
-      ...detail,
-      card: { ...detail.card, main_texture: sample, base_img_ui: sample }
-    };
-  }
-
   async function resolveDetailResult(cardSource: GoodzCardSource, signal: AbortSignal): Promise<CardDetailResult> {
     signal.throwIfAborted();
     // cardDetail 为外部直传，不请求服务器、不进详情缓存
@@ -467,7 +454,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
       if (!cardSource.cardDetail.card) {
         throw new Error("cardDetail must contain a card object");
       }
-      return selectFrontTexture(cardSource.cardDetail);
+      return selectFrontTexture(cardSource.cardDetail, preview);
     }
     const cacheKey = sourceKeyOf(cardSource);
     const cached = detailCache.get(cacheKey);
@@ -481,7 +468,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
       : await fetchUgcDetail({
           ugcId: cardSource.ugcId, apiEndpoint: new URL("api/ugc-detail", baseUrl).href, signal
         });
-    const displayDetail = selectFrontTexture(detailResult);
+    const displayDetail = selectFrontTexture(detailResult, preview);
     cacheDetail(cacheKey, displayDetail);
     return displayDetail;
   }
