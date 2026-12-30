@@ -13,7 +13,7 @@ import {
   revealViewerCanvas
 } from "./ui/viewer/loading";
 import { getAppCopy, getItemDisplayName } from "./ui/copy";
-import { lenticularRegion, mountLenticularControls } from "./ui/viewer/lenticular";
+import { lenticularRegion, mountLenticularCanvas } from "./ui/viewer/lenticular";
 import {
   createViewerBacklightToggle,
   createViewerLayerDebug,
@@ -28,21 +28,21 @@ type ViewerControllerOptions = {
 
 export function createViewerController({ app, canvas }: ViewerControllerOptions) {
   let activeViewer: ViewerRuntime | null = null;
-  let disposeLenticularControls: (() => void) | undefined;
+  let disposeLenticularCanvas: (() => void) | null = null;
   let activeViewerRouteKey: string | null = null;
   let disposeBacklightToggle: (() => void) | null = null;
   let viewerRequestId = 0;
   let viewerCreationQueue: Promise<void> = Promise.resolve();
 
-  function cleanupControls() {
-    disposeLenticularControls?.();
-    disposeLenticularControls = undefined;
+  function cleanupBacklightToggle() {
     disposeBacklightToggle?.();
     disposeBacklightToggle = null;
   }
 
   function disposeActiveViewer() {
-    cleanupControls();
+    cleanupBacklightToggle();
+    disposeLenticularCanvas?.();
+    disposeLenticularCanvas = null;
     activeViewer?.dispose();
     activeViewer = null;
     activeViewerRouteKey = null;
@@ -54,12 +54,8 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
     status: "loading" | "ready" | "error",
     statusMessage?: string
   ) {
-    cleanupControls();
+    cleanupBacklightToggle();
     app.innerHTML = renderViewerShell(category, item, status, statusMessage);
-    if (status === "ready" && activeViewer && category.id === "lenticular_card") {
-      // 切换语言时复用 viewer，但要重新绑定当前语言的演示控件。
-      disposeLenticularControls = mountLenticularControls(app, canvas, item, activeViewer);
-    }
     if (status === "ready" && activeViewer?.backlightControl) {
       const { controls, dispose } = createViewerBacklightToggle(activeViewer.backlightControl);
       disposeBacklightToggle = dispose;
@@ -149,6 +145,9 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
 
         activeViewer = runtime;
         activeViewerRouteKey = routeKey;
+        if (category.id === "lenticular_card") {
+          disposeLenticularCanvas = mountLenticularCanvas(canvas, item, runtime);
+        }
         revealViewerCanvas(canvas);
         renderViewerStatus(category, item, "ready");
         writeLoadingTimelineMark("loading.app.ready", loadingTimeline, {

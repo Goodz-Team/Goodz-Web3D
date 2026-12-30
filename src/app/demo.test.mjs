@@ -72,24 +72,25 @@ test("Japanese home can scroll to the final category and playground", options, a
   assert.deepEqual(reachable, [true, true, true]);
 });
 
-test("lenticular controls track window resizes without ResizeObserver and stop on disposal", options, async t => {
-  const centers = await inBrowser(t, "/?lang=en#/", async () => {
-    const { mountLenticularControls } = await import("/src/app/ui/viewer/lenticular.ts");
+test("lenticular canvas tracks window resizes without ResizeObserver and stops on disposal", options, async t => {
+  const result = await inBrowser(t, "/?lang=en#/", async () => {
+    const { mountLenticularCanvas } = await import("/src/app/ui/viewer/lenticular.ts");
     window.ResizeObserver = undefined;
     const canvas = document.createElement("canvas");
     canvas.width = 320;
     document.body.append(canvas);
     const values = [];
-    const dispose = mountLenticularControls(document.body, canvas, { kind: "print" }, {
+    const dispose = mountLenticularCanvas(canvas, { kind: "print" }, {
       setDisplayRegion: region => values.push(region.center.x)
     });
+    const mounted = canvas.classList.contains("lenticular-canvas");
     canvas.width = 600;
     window.dispatchEvent(new Event("resize"));
     dispose();
     window.dispatchEvent(new Event("resize"));
-    return values;
+    return [values, mounted, canvas.classList.contains("lenticular-canvas")];
   });
-  assert.deepEqual(centers, [160, 300]);
+  assert.deepEqual(result, [[160, 300], true, false]);
 });
 
 test("history restores both language and route once per URL", options, async t => {

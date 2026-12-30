@@ -11,7 +11,7 @@
 | [鲸跃日夜](http://localhost:5173/#/lenticular_card/tidal-reverie) | 63.5 × 88 mm 竖版 | 正视为月下跃鲸，侧视为落日鲸尾。两帧共用天体位置、海平线和边框 |
 | [75 线双变光栅卡](http://localhost:5173/#/lenticular_card/apet-75-print) | 63.5 × 88 mm 竖版 | 两面正视都展翅，左右倾斜都收翅，翻面后图案仍朝上 |
 
-点击详情页下方的「播放演示」，卡片会在左右 22° 之间缓慢摆动。点击「暂停演示」可停在任意角度，拖动卡面会接管旋转，点击「回正」可恢复正视。也可在 [SDK 演练场打开《鲸跃日夜》](http://localhost:5173/embed-demo.html?preset=demo-tidal-reverie)替换两张原图。
+可在 [SDK 演练场打开《鲸跃日夜》](http://localhost:5173/embed-demo.html?preset=demo-tidal-reverie)替换两张原图。
 
 按住卡面左右慢转。以蝶翼为例，正视时展翅，约 12° 时可同时辨认两种轮廓，向任一侧转到约 20° 时收翅。上下翻动可观察高光和反射的变化。松手后卡片会回到最近的一面。竖卡在更大的角度下可能再次显出相邻周期的墨条。
 
