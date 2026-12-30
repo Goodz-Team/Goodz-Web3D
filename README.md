@@ -26,8 +26,6 @@
 
 All previews below are captured directly from the built-in demos in this repository (rendered live in WebGL via Babylon.js + custom GLSL shaders):
 
-[Compare all 11 badge films](./docs/badge-films.md)
-
 <table>
   <tr>
     <td align="center" width="33%">
@@ -153,23 +151,21 @@ Deploy the generated `dist/` folder to any static host (Nginx, Cloudflare Pages,
 
 ## Supported Categories
 
-Lightweight catalog registration paired with dynamic `import()` lazy-loading across **11 collectible categories**:
+Lightweight catalog registration paired with dynamic `import()` lazy-loading. The **9 categories** below are examples. See [Details](#details) at the end of this page for the full list:
 
 | Category | ID | Craft & Visual Highlights | Shader Family |
 | :--- | :--- | :--- | :--- |
 | 🏅 **Tin Badges** | `batchi` | Metallic base, laser foil, spot hot-stamping, sparkle toggle, brushed back & real-time pin shadows | `CardBag` |
 | 🎨 **UGC Badges** | `ugc-badge` | Dynamic user artwork + switchable laser film / coating presets | `CardBag` |
-| 📌 **Enamel Pins** | `enamel_pin` | Reflective metal and enamel relief. Plique-à-jour enamel keychains are also supported. | `enamelPin*` |
 | 🎞️ **Instant Film** | `instant_film` | Film paper normal grain + gold / silver foil stamping | `CardBag` |
 | 💎 **Acrylic Charms** | `acrylic` | Multi-pass glass refraction, glowing edge bevels, double-sided print + metallic keyring | `Glass` + `Sticker` + `CardBag` |
 | 🧍 **Acrylic Standees** | `acrylic_stand` | Independent vertical stand & base plate, glass transparency & environment reflections | `Glass` + `Sticker` |
 | 🧊 **Acrylic Blocks** | `acrylic_block` | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights | `Glass` + `Sticker` |
 | 🃏 **Collectible Cards** | `card` | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel) | `Card` + `CardBag` |
 | ✨ **UGC Cards** | `ugc-card` | Dynamic front/back artwork & craft masks with lit card shaders & presets | `CardBag` + `Card_Lit` |
-| 🪟 **Clear Cards** | `clear_card` | Transparent resin, optional metal edging and double-sided prints | `clearCard*` |
 | 🛍️ **Foil Packs** | `physical` | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker | `CardBag` |
 
-> **Built-in Demo Assets**: This repository includes ready-to-run local demo assets under `public/assets/demo/` covering **all 11 categories** (`batchi`, `ugc-badge`, `enamel_pin`, `instant_film`, `acrylic`, `acrylic_stand`, `acrylic_block`, `card`, `ugc-card`, `clear_card`, and `physical`). Demo artwork is provided for demonstration only — see [License & Demo Assets Notice](#license--demo-assets-notice).
+> **Built-in Demo Assets**: This repository includes ready-to-run local demo assets under `public/assets/demo/` for every category. Demo artwork is provided for demonstration only — see [License & Demo Assets Notice](#license--demo-assets-notice).
 
 ---
 
@@ -179,13 +175,11 @@ Lightweight catalog registration paired with dynamic `import()` lazy-loading acr
 - Texture decoding, HDR foil/specular energy accumulation, environment reflection, and tone mapping all run consistently in linear color space—eliminating washed-out greys and clipped highlights.
 - Built-in **EXR reflection probe decoding** (with prefetch & progressive background HDR prefiltering), **real-time directional shadow maps**, and configurable **Bloom + Lift/Gamma/Gain** post-processing.
 
-### 2. Six Custom GLSL Shader Families
+### 2. Custom GLSL Shader Families
 - **`CardBag` (`src/cardbag/`)**: Lit metallic, laser cubemap reflection, glitter sparkle, hot-stamping, and hardware shaders shared by badges, instant film, foil packs, and keyrings.
 - **`Card` (`src/card/`)**: Unlit multi-stage card craft shader reproducing layered foil, varnish, coating, hot-stamping, and refraction via cubemaps + ramps + dual Fresnel.
 - **`Card_Lit` (`src/categories/ugc-card/cardLit/`)**: Packs 2D craft maps into a WebGL2 `sampler2DArray` to deliver rich lit card surfaces within WebGL2's 16-texture-unit limit.
 - **`Glass & Sticker` (`src/categories/acrylic/`)**: Uses a dedicated `RenderTargetTexture` for behind-glass sticker layers to achieve low-overhead refraction alongside crisp beveled edge highlights.
-- **`enamelPin*` (`src/categories/enamel-pin/`)**: `enamelPinBroochStudio` uses parallax to give the enamel depth, while `enamelPinPliqueAJourStudio` lets light through the enamel.
-- **`clearCard*` (`src/categories/clear-card/`)**: `clearCardStudioBackdrop` draws the background and `clearCardResinStudio` simulates how it shifts when viewed through the resin.
 
 ### 3. Production & Mobile-Ready Embed SDK
 Beyond the standalone demo app, Goodz-Web3D builds a drop-in **ESM & iframe SDK (`dist/embed/goodz-viewer.es.js`)**:
@@ -261,7 +255,7 @@ Goodz-Web3D/
 │   ├── app/              # Standalone bilingual (EN / 中文) demo SPA shell & hash router
 │   ├── cardbag/          # CardBag lit metallic / laser / glitter / hot-stamping shaders
 │   ├── card/             # Card 24-stage Unlit collectible card shaders
-│   ├── categories/       # 11 categories: catalogs, scene configs, presets & lazy-loaded viewers
+│   ├── categories/       # catalogs, scene configs, presets & lazy-loaded viewers
 │   ├── config/           # Runtime switches, platform policies & optional CDN origin map
 │   ├── debug/            # Debug URL flags, ring-buffer logger & loading timeline
 │   ├── embed/            # ESM embed SDK (mountGoodzViewer, preloading, dual-canvas swap)
@@ -283,3 +277,9 @@ Goodz-Web3D/
 - **Source Code**: All source code, shaders, scripts, and documentation in this repository are licensed under the [Apache License, Version 2.0](./LICENSE).
 - **Demo Assets & Trademarks (Demonstration Only)**: Demonstration artwork, textures, sample 3D models under `public/assets/demo/`, showcase media under `docs/media/`, and Goodz brand names/trademarks are **All Rights Reserved** and are provided strictly for demonstrating this repository — they are **not** licensed under Apache-2.0 for commercial reuse or redistribution. Replace them with your own assets when deploying. See [`NOTICE`](./NOTICE) for full details.
 - **Independent Project**: GoodZ Web3D is not affiliated with or endorsed by the Web3D Consortium.
+
+---
+
+## Details
+
+See [Details](./docs/details.md) for every category and the badge film comparison.

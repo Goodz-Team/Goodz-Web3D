@@ -16,8 +16,6 @@
 
 ## 3D デモ
 
-[缶バッジのフィルム全11種を同じ絵柄で見比べる](./docs/badge-films.md)
-
 デモでグッズをドラッグすると、傾きに合わせて光が動きます。缶バッジならピンが落とす影、アクリルなら縁からのぞく裏面の絵柄にも注目してください。各カテゴリの見どころは[対応カテゴリ](#対応カテゴリ)にまとめました。
 
 ## GoodZ Web3D の特徴
@@ -80,23 +78,21 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 
 ## 対応カテゴリ
 
-カタログを先に読み込み、選んだカテゴリの描画処理を `import()` で読み込みます。
+カタログを先に読み込み、選んだカテゴリの描画処理を `import()` で読み込みます。ここでは9種類を例に挙げます。全カテゴリは末尾の[詳細](#詳細)をご覧ください。
 
 | カテゴリ | ID | 見どころ | シェーダー |
 | --- | --- | --- | --- |
 | 缶バッジ | `batchi` | 金属の光沢、ラメ、部分箔、ピンの影 | `CardBag` |
 | オリジナル缶バッジ | `ugc-badge` | 自分の絵柄とフィルムの組み合わせ | `CardBag` |
-| ピンバッジ | `enamel_pin` | 金属の光沢と七宝の凹凸。透かし七宝のキーホルダーにも対応 | `enamelPin*` |
 | フォト風カード | `instant_film` | 紙の質感と金・銀の箔押し | `CardBag` |
 | アクリルチャーム | `acrylic` | 屈折、両面印刷、金属リング | `Glass`、`Sticker`、`CardBag` |
 | アクリルスタンド | `acrylic_stand` | 切り抜いた本体と台座への映り込み | `Glass`、`Sticker` |
 | アクリルブロック | `acrylic_block` | 厚みのある板の側面を通る光（縦型・横型） | `Glass`、`Sticker` |
 | コレクションカード | `card` | ニス、箔、屈折などを重ねる24段階の処理 | `Card`、`CardBag` |
 | オリジナルカード | `ugc-card` | 表裏の絵柄と加工マスク | `CardBag`、`Card_Lit` |
-| クリアカード | `clear_card` | 透明な樹脂と両面印刷。金属の縁取りも選択可能 | `clearCard*` |
 | ブラインドパック | `physical` | 表裏の金属光沢と貼り替えられるシール | `CardBag` |
 
-全11カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
+各カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
 
 ## 描画と実装のポイント
 
@@ -104,14 +100,12 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 
 テクスチャのデコードから箔の反射光の合成、環境反射、トーンマッピングまでをリニア色空間で処理します。EXR 反射プローブの先読みと段階的なフィルタリング、リアルタイムの影、ブルームや色調の調整にも対応します。
 
-### 2. 6系統の GLSL シェーダー
+### 2. 独自の GLSL シェーダー
 
 - `CardBag`（`src/cardbag/`）は金属、ラメ、箔押し、キューブマップを使った反射を担当します。
 - `Card`（`src/card/`）はライトに依存せず、箔やニス、コート、屈折を重ねます。
 - `Card_Lit`（`src/categories/ugc-card/cardLit/`）は複数の加工マップを `sampler2DArray` にまとめ、WebGL 2 のテクスチャユニットを節約します。
 - `Glass` と `Sticker`（`src/categories/acrylic/`）は奥の印刷面を `RenderTargetTexture` に描き、透明な板ごしの屈折を表現します。
-- `enamelPin*`（`src/categories/enamel-pin/`）では、`enamelPinBroochStudio` が視差で七宝の凹凸を表し、`enamelPinPliqueAJourStudio` が透かし七宝を通る光を再現します。
-- `clearCard*`（`src/categories/clear-card/`）では、`clearCardStudioBackdrop` が背景を描き、`clearCardResinStudio` が樹脂越しに見える背景のずれを再現します。
 
 ### 3. 埋め込み用 SDK
 
@@ -166,7 +160,7 @@ iframe では `dist/embed.html` を配信し、`cardId` または `ugcId`、`api
 
 ```text
 Goodz-Web3D/
-├── docs/                 # フィルム比較とデモ画像
+├── docs/                 # 詳細とデモ画像
 ├── public/               # embed.html、embed-demo.html、モデルとテクスチャ
 ├── src/
 │   ├── app/              # デモ画面とハッシュルーター
@@ -190,3 +184,7 @@ Goodz-Web3D/
 - ソースコード、シェーダー、スクリプト、ドキュメントには [Apache License 2.0](./LICENSE) が適用されます。
 - デモのイラスト、テクスチャ、サンプルモデル、`docs/media/` の紹介画像、ブランド名や商標の権利は各権利者に帰属します。これらは本リポジトリのデモ専用です。商用利用や再配布の際は自分の素材に差し替えてください。詳しくは [NOTICE](./NOTICE) をご覧ください。
 - GoodZ Web3D は独立したプロジェクトです。Web3D Consortium との提携関係はなく、同団体の推薦も受けていません。
+
+## 詳細
+
+全カテゴリの一覧と缶バッジのフィルム比較は、[詳細](./docs/details.md)にまとめました。

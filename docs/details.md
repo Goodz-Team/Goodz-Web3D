@@ -1,6 +1,24 @@
-# GoodZ Web3D · Badge films / 吧唧膜 / 缶バッジのフィルム
+# GoodZ Web3D · Details / 详细内容 / 詳細
 
 [English](../README.md) · [简体中文](../README.zh-CN.md) · [日本語](../README.ja.md)
+
+## All categories / 全部品类 / 全カテゴリ
+
+| Category<br>品类<br>カテゴリ | ID | Craft & Visual Highlights<br>工艺与视觉亮点<br>見どころ | Shader Family<br>着色器家族<br>シェーダー |
+| :--- | :--- | :--- | :--- |
+| 🏅 **Tin Badges**<br>🏅 **吧唧**<br>缶バッジ | [`batchi`](../src/categories/bathi/README.md) | Metallic base, laser foil, spot hot-stamping, sparkle toggle, brushed back & real-time pin shadows<br>金属底材、镭射层、局部烫金、可切换细闪、背面拉丝与别针实时阴影<br>金属の光沢、ラメ、部分箔、ピンの影 | `CardBag` |
+| 🎨 **UGC Badges**<br>🎨 **UGC 吧唧**<br>オリジナル缶バッジ | [`ugc-badge`](../src/categories/ugc-badge/README.md) | Dynamic user artwork + switchable laser film / coating presets<br>支持动态传图 + 多套镀膜 / 镭射膜材质预设自由切换<br>自分の絵柄とフィルムの組み合わせ | `CardBag` |
+| 📌 **Enamel Pins**<br>📌 **金属徽章**<br>ピンバッジ | [`enamel_pin`](../src/categories/enamel-pin/README.md) | Reflective metal and enamel relief. Plique-à-jour enamel keychains are also supported.<br>金属反光与珐琅浮雕，也能做空窗珐琅钥匙链<br>金属の光沢と七宝の凹凸。透かし七宝のキーホルダーにも対応 | `enamelPin*` |
+| 🎞️ **Instant Film**<br>🎞️ **拍立得 / 相纸**<br>フォト風カード | [`instant_film`](../src/categories/film/README.md) | Film paper normal grain + gold / silver foil stamping<br>相纸表面法线肌理、烫金 / 烫银工艺反光<br>紙の質感と金・銀の箔押し | `CardBag` |
+| 💎 **Acrylic Charms**<br>💎 **亚克力吊坠**<br>アクリルチャーム | [`acrylic`](../src/categories/acrylic/README.md) | Multi-pass glass refraction, glowing edge bevels, double-sided print + metallic keyring<br>多 Pass 玻璃折射、边缘高光、双面夹层贴纸 + 金属钥匙链五金<br>屈折、両面印刷、金属リング | `Glass` + `Sticker` + `CardBag`<br>`Glass`、`Sticker`、`CardBag` |
+| 🧍 **Acrylic Standees**<br>🧍 **亚克力立牌**<br>アクリルスタンド | [`acrylic_stand`](../src/categories/standee/README.md) | Independent vertical stand & base plate, glass transparency & environment reflections<br>独立立牌与底座结构、玻璃透明折射与环境反射<br>切り抜いた本体と台座への映り込み | `Glass` + `Sticker`<br>`Glass`、`Sticker` |
+| 🧊 **Acrylic Blocks**<br>🧊 **亚克力方砖**<br>アクリルブロック | [`acrylic_block`](../src/categories/acrylic-block/README.md) | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights<br>横款 / 竖款双面印刷方砖、厚侧壁折射与边缘高光<br>厚みのある板の側面を通る光（縦型・横型） | `Glass` + `Sticker`<br>`Glass`、`Sticker` |
+| 🃏 **Collectible Cards**<br>🃏 **多工艺卡牌**<br>コレクションカード | [`card`](../src/categories/card/README.md) | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel)<br>24 阶段 Unlit 工艺管线（双层镭射、光油、覆膜、烫金、折光、双层 Fresnel）<br>ニス、箔、屈折などを重ねる24段階の処理 | `Card` + `CardBag`<br>`Card`、`CardBag` |
+| ✨ **UGC Cards**<br>✨ **UGC 卡牌**<br>オリジナルカード | [`ugc-card`](../src/categories/ugc-card/README.md) | Dynamic front/back artwork & craft masks with lit card shaders & presets<br>动态正背卡图与工艺遮罩，支持光照卡牌与多套材质预设<br>表裏の絵柄と加工マスク | `CardBag` + `Card_Lit`<br>`CardBag`、`Card_Lit` |
+| 🪟 **Clear Cards**<br>🪟 **透卡**<br>クリアカード | [`clear_card`](../src/categories/clear-card/README.md) | Transparent resin, optional metal edging and double-sided prints<br>透明树脂、可选金属包边与双面印刷<br>透明な樹脂と両面印刷。金属の縁取りも選択可能 | `clearCard*` |
+| 🛍️ **Foil Packs**<br>🛍️ **实物包装 / 吧唧包**<br>ブラインドパック | [`physical`](../src/categories/physical/pack/README.md) | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker<br>盲袋袋身正背面镭射材质 + 可替换封口贴纸<br>表裏の金属光沢と貼り替えられるシール | `CardBag` |
+
+## Badge films / 吧唧膜 / 缶バッジのフィルム
 
 Only `materials.Front[0]` changes between renders. The original flower was drawn with Canvas circles and Bézier curves. GoodZ Web3D rendered it with the same lighting, yaw −16° and pitch 10°.
 
