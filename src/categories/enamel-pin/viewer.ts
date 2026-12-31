@@ -1,3 +1,4 @@
+import { Constants } from "@babylonjs/core/Engines/constants";
 import { ITEM_MAIN_IMAGE_MAX_EDGE } from "../../platform/imageLimits";
 import { UNITY_PRE_REFLECTION_PROBE_002 } from "../../rendering/reflectionProbe";
 import { createCardBagViewer } from "../../runtime/cardBagViewer";
@@ -9,6 +10,7 @@ import {
   createBroochMaterialSystem,
   loadUnpremultipliedBitmap,
   type BroochMaterialController,
+  type EnamelCharmDecodedBitmaps,
   type PliqueDecodedBitmaps
 } from "./broochMaterial";
 import {
@@ -55,15 +57,96 @@ export async function createEnamelPinViewer(
       : []),
     ...(item.pliqueGlassTextureUrl
       ? [{ url: item.pliqueGlassTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅玻璃曲率贴图" }]
+      : []),
+    ...(item.charmOpticalTextureUrl
+      ? [{ url: item.charmOpticalTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅主件光学贴图" }]
+      : []),
+    ...(item.charmSecondaryOpticalTextureUrl
+      ? [{ url: item.charmSecondaryOpticalTextureUrl, maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE, label: "空窗珐琅副件光学贴图" }]
       : [])
   ];
 
   const broochControllerRef: { current: BroochMaterialController | null } = { current: null };
 
-  const runtime = await createCardBagViewer({
+  // Start fetching & decoding optical textures off-main-thread immediately in parallel with
+  // WebGL engine init, EXR probe decode, and ENBP binary mesh download.
+  const pliqueInkUrl = item.pliqueInkTextureUrl ? resolveAssetUrl(item.pliqueInkTextureUrl) : undefined;
+  const pliqueFrontUrl = item.pliqueFrontTextureUrl ? resolveAssetUrl(item.pliqueFrontTextureUrl) : undefined;
+  const pliqueBackUrl = item.pliqueBackTextureUrl ? resolveAssetUrl(item.pliqueBackTextureUrl) : undefined;
+  const pliqueDataUrl = item.pliqueDataTextureUrl ? resolveAssetUrl(item.pliqueDataTextureUrl) : undefined;
+  const pliqueGlassUrl = item.pliqueGlassTextureUrl ? resolveAssetUrl(item.pliqueGlassTextureUrl) : undefined;
+  const charmOpticalUrl = item.charmOpticalTextureUrl
+    ? resolveAssetUrl(item.charmOpticalTextureUrl)
+    : undefined;
+  const charmSecondaryOpticalUrl = item.charmSecondaryOpticalTextureUrl
+    ? resolveAssetUrl(item.charmSecondaryOpticalTextureUrl)
+    : undefined;
+
+  const prefetchedPliqueBitmapsPromise: Promise<PliqueDecodedBitmaps> | null =
+    item.shaderStyle === "plique-a-jour"
+      ? Promise.all([
+          pliqueInkUrl ? loadUnpremultipliedBitmap(pliqueInkUrl, options.signal) : Promise.resolve(undefined),
+          pliqueFrontUrl ? loadUnpremultipliedBitmap(pliqueFrontUrl, options.signal) : Promise.resolve(undefined),
+          pliqueBackUrl ? loadUnpremultipliedBitmap(pliqueBackUrl, options.signal) : Promise.resolve(undefined),
+          pliqueDataUrl ? loadUnpremultipliedBitmap(pliqueDataUrl, options.signal) : Promise.resolve(undefined),
+          pliqueGlassUrl ? loadUnpremultipliedBitmap(pliqueGlassUrl, options.signal) : Promise.resolve(undefined)
+        ]).then(([ink, front, back, data, glass]) => ({ ink, front, back, data, glass }))
+      : null;
+
+  const prefetchedCharmBitmapsPromise: Promise<EnamelCharmDecodedBitmaps> | null =
+    item.shaderStyle === "enamel-charm"
+      ? Promise.all([
+          charmOpticalUrl
+            ? loadUnpremultipliedBitmap(charmOpticalUrl, options.signal)
+            : Promise.resolve(undefined),
+          charmSecondaryOpticalUrl
+            ? loadUnpremultipliedBitmap(charmSecondaryOpticalUrl, options.signal)
+            : Promise.resolve(undefined)
+        ]).then(([optical, secondaryOptical]) => ({ optical, secondaryOptical }))
+      : null;
+
+  let bitmapsConsumed = false;
+  const closePrefetchedBitmapsIfUnused = () => {
+    if (bitmapsConsumed) return;
+    bitmapsConsumed = true;
+    void prefetchedPliqueBitmapsPromise
+      ?.then((b) => {
+        b.ink?.close();
+        b.front?.close();
+        b.back?.close();
+        b.data?.close();
+        b.glass?.close();
+      })
+      .catch(() => {});
+    void prefetchedCharmBitmapsPromise
+      ?.then((b) => {
+        b.optical?.close();
+        b.secondaryOptical?.close();
+      })
+      .catch(() => {});
+  };
+
+  const defaultRenderDpr =
+    item.shaderStyle === "enamel-charm" && typeof window !== "undefined"
+      ? Math.min(2.25, Math.max(1.5, window.devicePixelRatio || 1))
+      : undefined;
+
+  const viewerScene =
+    item.shaderStyle === "enamel-charm"
+      ? {
+          ...ENAMEL_PIN_SCENE,
+          autoRotate: {
+            initialYawDegrees: 0
+          }
+        }
+      : ENAMEL_PIN_SCENE;
+
+  let runtime: ViewerRuntime;
+  try {
+    runtime = await createCardBagViewer({
     canvas,
     item,
-    renderDevicePixelRatio: options.renderDevicePixelRatio,
+    renderDevicePixelRatio: options.renderDevicePixelRatio ?? defaultRenderDpr,
     loadingTimeline: options.loadingTimeline,
     signal: options.signal,
     displayRegion: options.displayRegion,
@@ -81,7 +164,7 @@ export async function createEnamelPinViewer(
     visualRootYawDegrees: 0,
     mobileFramingCentering: false,
     engineAntialias: true,
-    scene: ENAMEL_PIN_SCENE,
+    scene: viewerScene,
     cameraByOrientation: {
       vertical: ENAMEL_PIN_CAMERA_V,
       horizontal: ENAMEL_PIN_CAMERA_H
@@ -94,7 +177,11 @@ export async function createEnamelPinViewer(
         texture: reflectionProbeUrl,
         cubeFaceInvertY: true,
         // Analytically continuous across all 12 cube edges; skip seam blur to preserve sharp mullions
-        specularSeamBlendPixels: 0
+        specularSeamBlendPixels: 0,
+        // Analytical studio EXR probes filter cleanly at high quality (64 samples) without a 250ms+ offline hitch
+        ...(item.shaderStyle === "enamel-charm"
+          ? { specularFilteringQuality: Constants.TEXTURE_FILTERING_QUALITY_HIGH }
+          : {})
       }
     },
     lights: {
@@ -131,29 +218,20 @@ export async function createEnamelPinViewer(
     postProcessing: ENAMEL_PIN_POST_PROCESSING,
     imageTextureLimits,
     materials: null,
-    afterTuneMeshes: async ({ scene, meshes, reflectionProbe, postProcessing }) => {
-      const pliqueInkUrl = item.pliqueInkTextureUrl ? resolveAssetUrl(item.pliqueInkTextureUrl) : undefined;
-      const pliqueFrontUrl = item.pliqueFrontTextureUrl ? resolveAssetUrl(item.pliqueFrontTextureUrl) : undefined;
-      const pliqueBackUrl = item.pliqueBackTextureUrl ? resolveAssetUrl(item.pliqueBackTextureUrl) : undefined;
-      const pliqueDataUrl = item.pliqueDataTextureUrl ? resolveAssetUrl(item.pliqueDataTextureUrl) : undefined;
-      const pliqueGlassUrl = item.pliqueGlassTextureUrl ? resolveAssetUrl(item.pliqueGlassTextureUrl) : undefined;
-
-      let pliqueBitmaps: PliqueDecodedBitmaps | undefined;
-      if (item.shaderStyle === "plique-a-jour") {
-        const [ink, front, back, data, glass] = await Promise.all([
-          pliqueInkUrl ? loadUnpremultipliedBitmap(pliqueInkUrl, options.signal) : Promise.resolve(undefined),
-          pliqueFrontUrl ? loadUnpremultipliedBitmap(pliqueFrontUrl, options.signal) : Promise.resolve(undefined),
-          pliqueBackUrl ? loadUnpremultipliedBitmap(pliqueBackUrl, options.signal) : Promise.resolve(undefined),
-          pliqueDataUrl ? loadUnpremultipliedBitmap(pliqueDataUrl, options.signal) : Promise.resolve(undefined),
-          pliqueGlassUrl ? loadUnpremultipliedBitmap(pliqueGlassUrl, options.signal) : Promise.resolve(undefined)
-        ]);
-        pliqueBitmaps = { ink, front, back, data, glass };
-      }
+    afterTuneMeshes: async ({ scene, engine, meshes, reflectionProbe, postProcessing }) => {
+      const pliqueBitmaps = prefetchedPliqueBitmapsPromise
+        ? await prefetchedPliqueBitmapsPromise
+        : undefined;
+      const charmBitmaps = prefetchedCharmBitmapsPromise
+        ? await prefetchedCharmBitmapsPromise
+        : undefined;
+      bitmapsConsumed = true;
 
       try {
         options.signal?.throwIfAborted();
         broochControllerRef.current = createBroochMaterialSystem({
           scene,
+          engine,
           textures: {
             sandNormalUrl: resolveAssetUrl(sharedAssets.textures.broochSandNormalUrl),
             sandSparkleUrl: resolveAssetUrl(sharedAssets.textures.broochSandSparkleUrl),
@@ -170,12 +248,17 @@ export async function createEnamelPinViewer(
             pliqueFrontTextureUrl: pliqueFrontUrl,
             pliqueBackTextureUrl: pliqueBackUrl,
             pliqueDataTextureUrl: pliqueDataUrl,
-            pliqueGlassTextureUrl: pliqueGlassUrl
+            pliqueGlassTextureUrl: pliqueGlassUrl,
+            charmOpticalTextureUrl: charmOpticalUrl,
+            charmSecondaryOpticalTextureUrl: charmSecondaryOpticalUrl
           },
           pliqueBitmaps,
           pliqueConfig: item.pliqueConfig,
+          charmBitmaps,
+          charmConfig: item.charmConfig,
           reflectionProbe,
           postProcessing,
+          transparentBackground: options.transparentBackground,
           shaderStyle: item.shaderStyle
         });
       } catch (error) {
@@ -184,9 +267,12 @@ export async function createEnamelPinViewer(
         pliqueBitmaps?.back?.close();
         pliqueBitmaps?.data?.close();
         pliqueBitmaps?.glass?.close();
+        charmBitmaps?.optical?.close();
+        charmBitmaps?.secondaryOptical?.close();
         throw error;
       }
       broochControllerRef.current.bindMeshes(meshes);
+      await broochControllerRef.current.warmupShaders?.(meshes, options.signal);
 
       scene.onDisposeObservable.addOnce(() => {
         broochControllerRef.current?.dispose();
@@ -200,6 +286,10 @@ export async function createEnamelPinViewer(
       };
     }
   });
+  } catch (error) {
+    closePrefetchedBitmapsIfUnused();
+    throw error;
+  }
 
   const controller = broochControllerRef.current;
   if (
@@ -221,6 +311,11 @@ export async function createEnamelPinViewer(
       setIntensity(intensity: number) {
         controller.setBacklightIntensity?.(intensity);
       }
+    };
+  }
+  if (controller?.setSparkleEnabled) {
+    runtime.setSparkleEnabled = (enabled: boolean) => {
+      controller.setSparkleEnabled?.(enabled);
     };
   }
 

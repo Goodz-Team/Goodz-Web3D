@@ -222,6 +222,15 @@
   overflow-wrap: anywhere;
 }
 
+.viewer-canvas.lenticular-canvas {
+  cursor: grab;
+  background: radial-gradient(ellipse at 50% 42%, #203946, #0e1923 49%, #06090d 88%);
+}
+
+.viewer-canvas.lenticular-canvas:active {
+  cursor: grabbing;
+}
+
 @media (max-width: 560px) {
   .viewer-title {
     max-width: calc(100vw - 132px);

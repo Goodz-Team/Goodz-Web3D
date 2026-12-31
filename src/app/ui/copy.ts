@@ -85,11 +85,13 @@ const CATEGORY_NAMES_EN: Record<GoodzCategory["id"], string> = {
   batchi: "Badges",
   enamel_pin: "Enamel Pins",
   clear_card: "Clear Cards",
+  shikishi: "Shikishi Boards",
   instant_film: "Instant Film",
   acrylic: "Acrylic Charms",
   acrylic_stand: "Acrylic Standees",
   acrylic_block: "Acrylic Blocks",
   card: "Collectible Cards",
+  lenticular_card: "Lenticular Cards",
   physical: "Foil Packs",
   "ugc-badge": "UGC Badges",
   "ugc-card": "UGC Cards"
@@ -102,6 +104,10 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "wts1-8": "Xingxing",
   "thbh1-59": "Jing",
   "thbh1-56": "Shoggoth",
+  "lotus-rain": "Lotus Rain · Film Card",
+  "demo-tidal-reverie": "Tidal Reverie",
+  "demo-cats-four": "Four Cats · 4-Image Flip",
+  "demo-apet-75-print": "75 LPI Flip Card",
   "demo-twilight-gold": "Twilight Observatory · Gold Foil",
   "demo-sakura-silver": "Sakura Terrarium · Silver Foil",
   "cube-001": "Twilight Observatory · Landscape",
@@ -114,21 +120,25 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-terrarium-holo": "Sakura Terrarium · Holo Card",
   "demo-standee-lumia": "Lumia · Starlight Standee",
   "demo-standee-hiyu": "Hiyu · Sakura Kitsune Standee",
-  "demo-enamel-brooch-nmcn": "NMCN Licensed · Blue Enamel Brooch",
-  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G · Baked Enamel Badge",
+  "demo-enamel-brooch-moon-tides": "Moon Tides · Blue Enamel Brooch",
+  "demo-enamel-badge-yuzu-tanuki": "Yuzu Tanuki · Baked Enamel Badge",
   "demo-enamel-badge-plique-a-jour": "Plique-à-jour · Stained Glass Badge",
-  "demo-clear-card-moontide": "Moontide · Gold-Rim Clear Card"
+  "demo-enamel-keychain-ice-rabbit": "Ice-Blue Spirit Rabbit · Plique-à-jour Keychain",
+  "demo-clear-card-moontide": "Moontide · Gold-Rim Clear Card",
+  "demo-shikishi-sakura-long": "Sakura Blizzard · Copic Shikishi"
 };
 
 const CATEGORY_NAMES_JA: Record<GoodzCategory["id"], string> = {
   batchi: "缶バッジ",
   enamel_pin: "ピンバッジ",
   clear_card: "クリアカード",
+  shikishi: "色紙",
   instant_film: "フォト風カード",
   acrylic: "アクリルチャーム",
   acrylic_stand: "アクリルスタンド",
   acrylic_block: "アクリルブロック",
   card: "コレクションカード",
+  lenticular_card: "レンチキュラーカード",
   physical: "ブラインドパック",
   "ugc-badge": "オリジナル缶バッジ",
   "ugc-card": "オリジナルカード"
@@ -141,6 +151,10 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "wts1-8": "ショウジョウ",
   "thbh1-59": "静",
   "thbh1-56": "ショゴス",
+  "lotus-rain": "蓮池に降る雨・フィルム風カード",
+  "demo-tidal-reverie": "昼と夜を跳ぶクジラ",
+  "demo-cats-four": "4匹の猫・4絵柄",
+  "demo-apet-75-print": "75 LPI チェンジングカード",
   "demo-twilight-gold": "黄昏の天文台・金箔",
   "demo-sakura-silver": "桜のテラリウム・銀箔",
   "cube-001": "黄昏の天文台・横型",
@@ -153,10 +167,12 @@ const ITEM_NAMES_JA: Record<string, string> = {
   "demo-terrarium-holo": "桜のテラリウム・ホログラム",
   "demo-standee-lumia": "ルミア・星空の少女",
   "demo-standee-hiyu": "ヒユ・桜の狐の少女",
-  "demo-enamel-brooch-nmcn": "NMCN・青七宝ブローチ",
-  "demo-enamel-badge-pegatron-5g": "PEGATRON 5G・エナメルピンバッジ",
+  "demo-enamel-brooch-moon-tides": "星月の軌跡・青七宝ブローチ",
+  "demo-enamel-badge-yuzu-tanuki": "ゆず湯のたぬき・エナメルピンバッジ",
   "demo-enamel-badge-plique-a-jour": "プリカジュール・ステンドグラス風バッジ",
-  "demo-clear-card-moontide": "汐・Moontide 金縁クリアカード"
+  "demo-enamel-keychain-ice-rabbit": "氷藍の霊兎・プリカジュールキーホルダー",
+  "demo-clear-card-moontide": "汐・Moontide 金縁クリアカード",
+  "demo-shikishi-sakura-long": "桜吹雪・コピック色紙"
 };
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {

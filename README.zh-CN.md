@@ -26,8 +26,6 @@
 
 以下预览均直接录制自本仓库内置示例（基于 Babylon.js + 自研 GLSL 着色器在浏览器中实时 WebGL 渲染）：
 
-[对比 11 种吧唧膜的实际效果](./docs/badge-films.md)
-
 <table>
   <tr>
     <td align="center" width="33%">
@@ -131,6 +129,8 @@ Vite 启动后（默认端口 `5173`），在浏览器中打开即可体验：
 - **演示站点首页（支持中 / 英双语切换）**：`http://localhost:5173/`（也可直接指定 `http://localhost:5173/?lang=zh` 或 `http://localhost:5173/?lang=en`）
 - **零后端 Embed SDK 演练场**：`http://localhost:5173/embed-demo.html` — 内置跨品类直传 `cardDetail` 预设，支持实时编辑 JSON、控制旋转、切换透明背景与导出 PNG 截图 / Alpha Map。
 
+在已有品类下新增作品时，把素材放在 `public/assets/demo/`，在[对应品类](./src/categories/README.md)的 `catalog.ts` 中用唯一 ID 注册条目。展厅会自动列出作品，通过 `#/<品类 ID>/<作品 ID>` 即可打开通用 3D 详情页。作品 ID 以 `demo-` 开头且短名可用时，展厅链接会省略该前缀。原链接仍然有效。测试不同图片或材质时，可直接编辑演练场预设。
+
 ### 4. 生产构建、本地预览与校验
 
 ```bash
@@ -153,7 +153,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 ## 支持的电子谷子与卡牌品类
 
-引擎采用轻量 Catalog 注册 + 按品类动态 `import()` 懒加载架构，已覆盖 **9 大品类**：
+查看器通过动态 `import()` 按需加载。下表列出 **10 个品类**，完整列表见文末的[详细内容](#详细内容)。
 
 | 品类 | ID | 工艺与视觉亮点 | 着色器家族 |
 | :--- | :--- | :--- | :--- |
@@ -165,9 +165,10 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 | 🧊 **亚克力方砖** | `acrylic_block` | 横款 / 竖款双面印刷方砖、厚侧壁折射与边缘高光 | `Glass` + `Sticker` |
 | 🃏 **多工艺卡牌** | `card` | 24 阶段 Unlit 工艺管线（双层镭射、光油、覆膜、烫金、折光、双层 Fresnel） | `Card` + `CardBag` |
 | ✨ **UGC 卡牌** | `ugc-card` | 动态正背卡图与工艺遮罩，支持光照卡牌与多套材质预设 | `CardBag` + `Card_Lit` |
+| 🦋 **[光栅卡](./src/categories/lenticular-card/README.md)** | `lenticular_card` | 左右转动切换画面，75 线竖版支持双变至四变，横版支持双图 | `Lenticular` |
 | 🛍️ **实物包装 / 吧唧包** | `physical` | 盲袋袋身正背面镭射材质 + 可替换封口贴纸 | `CardBag` |
 
-> **内置演示素材说明**：仓库 `public/assets/demo/` 已附带开箱即用的本地示范资产，完整覆盖**全部 9 个品类**（吧唧、UGC 吧唧、相纸、亚克力吊坠、亚克力立牌、亚克力方砖、卡片、UGC 卡牌、实物包装）。示范图与模型仅限本仓库演示使用，详见 [开源协议与演示素材声明](#开源协议与演示素材声明)。
+> 仓库 `public/assets/demo/` 下的本地示例覆盖各个品类。示范图与模型仅限本仓库演示使用，详见[开源协议与演示素材声明](#开源协议与演示素材声明)。
 
 ---
 
@@ -177,7 +178,8 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 - 统一在线性色彩空间内完成贴图解码、HDR 箔面与高光能量叠加、环境反射和最终色调映射，告别「靠肉眼硬调参数」的发灰或过曝问题。
 - 内置 **EXR 环境反射探针解码**（支持提前预取与后台渐进式 HDR Prefilter，大幅压缩首帧等待时间）、**实时方向光阴影贴图**与可配置的 **Bloom / Lift-Gamma-Gain** 后处理链。
 
-### 2. 四套自研 GLSL 材质着色器家族
+### 2. 自研 GLSL 材质着色器家族
+- **`Lenticular`** 用柱镜折射计算各帧的透光比例，用距离和入射角计算印刷层的明暗，用柱镜和外膜微法线计算场景灯和环境反射。缩小时保留整道柱镜的平均反光。
 - **`CardBag` (`src/cardbag/`)**：光照金属、镭射立方体贴图反射、细闪、烫金与五金材质核心，供吧唧、相纸、盲袋与钥匙链复用。
 - **`Card` (`src/card/`)**：Unlit 多阶段卡牌工艺着色器，通过 Cubemap + Ramp + Fresnel 精准还原复杂纸卡覆膜与折光层次。
 - **`Card_Lit` (`src/categories/ugc-card/cardLit/`)**：利用 WebGL2 `sampler2DArray` 打包多张工艺贴图，在严格受限的纹理采样器上限内实现丰富光照卡面。
@@ -242,6 +244,34 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 如需通过 iframe 嵌入，部署 `dist/embed.html` 后传入查询参数（`cardId` / `ugcId`、`apiBaseUrl`、`v` / `assetVersion`、`pixelRatio`、`preview=1`、`transparentBackground=true`、`showSparkleToggle=1`、`regionWidth`、`regionCenterX`、`regionCenterY`）即可。
 
+### 制作光栅卡
+
+75 线竖版支持**双变、三变、四变**。制作方按创作需要选择画面数量，将 `lens_lpi` 设为数字 `75`。正视主图 A 放在 `main_texture`，其余图片地址按下表顺序放入 `frame_textures`。引擎按 `1 + frame_textures.length` 确定变数，自动生成正反两面共用的交错印版。
+
+| 演练场示例 | `frame_textures` 顺序 | 向右拖 | 向左拖 | 继续向任一侧拖 |
+| --- | --- | --- | --- | --- |
+| [双变](http://localhost:5173/embed-demo.html?preset=demo-apet-75-print) | `[B]` | B | B | — |
+| [三变](http://localhost:5173/embed-demo.html?preset=demo-cats-three) | `[B, C]` | B | C | — |
+| [四变](http://localhost:5173/embed-demo.html?preset=demo-cats-four) | `[B, C, D]` | B | C | D |
+
+所有图片的像素宽高须一致，推荐 **1270 × 1760 像素**，每张最长边不超过 **2048 像素**。以下双变示例可直接作为 `cardDetail` 传给 `mountGoodzViewer`，也可粘贴到演练场并点击「应用 JSON」。
+
+```json
+{
+  "card": {
+    "id": "moonwing",
+    "type": "lenticular_card",
+    "name": "Moonlit Wings",
+    "lens_lpi": 75,
+    "base_img_ui": "./assets/demo/card/moonwing/flight.webp",
+    "main_texture": "./assets/demo/card/moonwing/flight.webp",
+    "frame_textures": ["./assets/demo/card/moonwing/rest.webp"]
+  }
+}
+```
+
+省略 `lens_lpi` 时使用横版双图卡，只读取第一张附加图。详见[光栅卡素材规范与完整示例](./src/categories/lenticular-card/README.md)。
+
 ---
 
 ## 架构概览
@@ -257,7 +287,7 @@ Goodz-Web3D/
 │   ├── app/              # 独立演示站壳层（支持中/英双语切换与 Hash 路由）
 │   ├── cardbag/          # CardBag 光照 / 金属 / 镭射 / 烫金着色器系统
 │   ├── card/             # Card 24 阶段 Unlit 卡牌工艺着色器
-│   ├── categories/       # 9 大品类的场景配置、材质预设与懒加载 Viewer
+│   ├── categories/       # 品类的场景配置、材质预设与懒加载 Viewer
 │   ├── config/           # 运行时开关、平台策略与可选 CDN 源站配置
 │   ├── debug/            # 调试 URL 参数、环形缓冲日志与加载时间线
 │   ├── embed/            # 外部接入 ESM SDK（双 Canvas 切换、预载、销毁）
@@ -279,3 +309,9 @@ Goodz-Web3D/
 - **源代码**：本仓库中的全部源代码、GLSL 着色器、脚本与文档基于 [Apache License 2.0](./LICENSE) 协议开源。
 - **演示素材与商标（仅限展示）**：`public/assets/demo/` 下的示范贴图与 3D 模型、`docs/media/` 下的预览素材，以及 Goodz 品牌名称与商标**仅限本仓库演示使用，保留所有权利（All Rights Reserved）**，不包含在 Apache-2.0 授权范围内，请勿用于商业用途或二次分发；对外发布或二次开发时请替换为自有素材。详情见 [`NOTICE`](./NOTICE)。
 - **独立项目**：GoodZ Web3D 与 Web3D Consortium 没有隶属关系，也未获其认可或背书。
+
+---
+
+## 详细内容
+
+全部品类和吧唧膜对比，见[详细内容](./docs/details.md)。

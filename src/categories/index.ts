@@ -5,7 +5,9 @@ import type { CardItem, CardSharedAssets } from "./card/catalog";
 import type { ClearCardItem, ClearCardSharedAssets } from "./clear-card/catalog";
 import type { EnamelPinItem, EnamelPinSharedAssets } from "./enamel-pin/catalog";
 import type { FilmItem, FilmSharedAssets } from "./film/catalog";
+import type { LenticularCardItem } from "./lenticular-card/catalog";
 import type { PhysicalPackItem, PhysicalPackSharedAssets } from "./physical/pack/catalog";
+import type { ShikishiItem, ShikishiSharedAssets } from "./shikishi/catalog";
 import type { StandeeItem, StandeeSharedAssets } from "./standee/catalog";
 import type { UgcBadgeItem, UgcBadgeSharedAssets } from "./ugc-badge/catalog";
 import type { UgcCardItem, UgcCardSharedAssets } from "./ugc-card/catalog";
@@ -118,6 +120,18 @@ export async function createGoodzViewer(
           (viewerModule) => viewerModule.createClearCardViewer
         );
       }
+      case "shikishi": {
+        return createTimedCategoryViewer(
+          canvas,
+          category.id,
+          item as ShikishiItem,
+          category.sharedAssets as ShikishiSharedAssets,
+          options,
+          importStartedAt,
+          () => import("./shikishi/viewer"),
+          (viewerModule) => viewerModule.createShikishiViewer
+        );
+      }
       case "instant_film": {
         return createTimedCategoryViewer(
           canvas,
@@ -176,6 +190,18 @@ export async function createGoodzViewer(
           importStartedAt,
           () => import("./card/viewer"),
           (viewerModule) => viewerModule.createCardViewer
+        );
+      }
+      case "lenticular_card": {
+        return createTimedCategoryViewer(
+          canvas,
+          category.id,
+          item as LenticularCardItem,
+          category.sharedAssets,
+          options,
+          importStartedAt,
+          () => import("./lenticular-card/viewer"),
+          (viewerModule) => viewerModule.createLenticularCardViewer
         );
       }
       case "physical": {

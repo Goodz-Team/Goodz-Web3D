@@ -1,6 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadSharedImageElement } from "./imageLimits.ts";
+import { loadSharedImageElement, validateImageSourceLimits } from "./imageLimits.ts";
+
+test("aborting validation releases the viewer before a shared image finishes loading", async (t) => {
+  const originalImage = globalThis.Image;
+  t.after(() => { globalThis.Image = originalImage; });
+  const requests = [];
+  globalThis.Image = class {
+    set src(url) {
+      this.url = url;
+      requests.push(this);
+    }
+  };
+
+  const source = { url: "https://viewer.example/pending.png" };
+  const controller = new AbortController();
+  const cancelled = validateImageSourceLimits([source], controller.signal);
+  const active = validateImageSourceLimits([source]);
+  controller.abort();
+  const nextTurn = new Promise((resolve) => setImmediate(resolve));
+  await assert.rejects(Promise.race([cancelled, nextTurn]), (error) => error === controller.signal.reason);
+
+  assert.equal(requests.length, 1);
+  const [image] = requests;
+  image.naturalWidth = image.naturalHeight = 256;
+  image.onload();
+  await active;
+  assert.equal(await loadSharedImageElement(source.url), image);
+});
 
 test("successful fallback image loading revokes its blob URL", async () => {
   const originalFetch = globalThis.fetch;

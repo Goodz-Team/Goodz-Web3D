@@ -7,6 +7,7 @@ import {
   renderLanguageToggle
 } from "../copy";
 import type { GoodzCategory } from "../../../categories";
+import { itemHash } from "../../router";
 
 export function renderCatalogScreen(category: GoodzCategory) {
   const locale = getAppLocale();
@@ -31,7 +32,7 @@ export function renderCatalogScreen(category: GoodzCategory) {
           .map((item, index) => {
             const itemName = getItemDisplayName(item, locale);
             return `
-              <button class="item-card" type="button" data-route="#/${category.id}/${item.id}">
+              <button class="item-card" type="button" data-route="${itemHash(category, item)}">
                 <img
                   src="${item.thumbnailUrl}"
                   alt="${itemName}"

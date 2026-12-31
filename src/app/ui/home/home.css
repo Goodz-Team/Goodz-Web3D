@@ -1,11 +1,12 @@
 .home-screen {
   position: relative;
-  min-height: 100%;
+  height: 100%;
+  overflow: auto;
   padding: max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
     max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
   display: grid;
   place-items: center;
-  align-content: center;
+  align-content: safe center;
   gap: 18px;
 }
 
@@ -69,12 +70,6 @@
   cursor: pointer;
 }
 
-:lang(ja) .home-screen {
-  height: 100%;
-  overflow: auto;
-  align-content: safe center;
-}
-
 :lang(ja) .category-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
 }
@@ -114,7 +109,7 @@
     left: max(18px, env(safe-area-inset-left));
   }
 
-  :lang(ja) .home-screen {
+  .home-screen {
     align-content: start;
     padding-top: 74px;
   }

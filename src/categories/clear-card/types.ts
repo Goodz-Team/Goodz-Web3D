@@ -1,6 +1,9 @@
 import type { CatalogCategory, CatalogItemBase } from "../types";
 
 export type ClearCardSharedAssets = {
+  models: {
+    slabModelUrl: string;
+  };
   textures: {
     reflectionProbeUrl: string;
     causticPoolUrl: string;

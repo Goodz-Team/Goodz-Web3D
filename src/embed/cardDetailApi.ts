@@ -7,7 +7,9 @@
  */
 
 import type { ClearCardConfig } from "../categories/clear-card/types";
-import type { PliqueAJourConfig } from "../categories/enamel-pin/types";
+import type { EnamelCharmConfig, PliqueAJourConfig } from "../categories/enamel-pin/types";
+import type { LENTICULAR_CONFIG } from "../categories/lenticular-card/config";
+import type { ShikishiConfig } from "../categories/shikishi/types";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
 export type CardMaterialCollection = {
@@ -35,6 +37,10 @@ export type CardDetail = {
   type: string;
   base_img_ui: string;
   main_texture: string;
+  /** 75 线光栅卡传 1 至 3 张同尺寸附加图（右侧、左侧、外侧），横版只取第一张。 */
+  frame_textures?: string[] | null;
+  /** 光栅卡填 75 启用竖版双变至四变印版，正视显示 main_texture。省略时使用横版。 */
+  lens_lpi?: typeof LENTICULAR_CONFIG.lensLpi | null;
   description?: string;
   thumbnail_region?: ThumbnailRegion;
   goodz_material?: string;
@@ -61,6 +67,8 @@ export type CardDetail = {
   brooch_relief_texture?: string | null;
   /** Optional generic Plique-à-jour geometry/optical/clutch configuration for `goodz_material: "plique-a-jour"`. */
   plique_config?: PliqueAJourConfig | null;
+  /** Optional generic multi-material enamel charm/keychain config for `goodz_material: "enamel-charm"`. */
+  enamel_charm_config?: EnamelCharmConfig | null;
   /** Optional 3-channel clear-card relief/mould atlas URL (falls back to `masking_ink_texture`). */
   clear_card_mould_texture?: string | null;
   /** Optional explicit craft mask RGB URL (R=foil/wire, G=holo sparkle, B=frosted resin; falls back to `hot_stamping_texture`). */
@@ -71,6 +79,14 @@ export type CardDetail = {
   clear_card_caustic_texture?: string | null;
   /** Optional generic clear-card geometry/alloy/craft/optics/backdrop configuration for `type: "clear_card"`. */
   clear_card_config?: ClearCardConfig | null;
+  /** Optional dynamic calligraphy text (e.g. `"花咲\nひより"` or `"樱吹雪"`) rendered directly as metallic pen signature for `type: "shikishi"`. */
+  shikishi_signature_text?: string | null;
+  /** Optional metallic gold paint-pen signature mask URL for `type: "shikishi"` (falls back to `hot_stamping_texture`). */
+  shikishi_signature_texture?: string | null;
+  /** Optional back gold-leaf flakes mask URL overriding the shared shikishi flakes texture. */
+  shikishi_flakes_texture?: string | null;
+  /** Optional physical dimensions, ink mode, signature placement, and backdrop configuration for `type: "shikishi"`. */
+  shikishi_config?: ShikishiConfig | null;
 };
 
 export type FetchCardDetailOptions = {

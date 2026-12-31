@@ -15,13 +15,15 @@
 - `bathi/`：吧唧，复用 `CardBag.shader` 端口。
 - `enamel-pin/`：金属徽章，轻量级 3D 阶梯珐琅胸针网格 + 浮雕视差贴图 + 双侧柔光箱金属着色器。
 - `clear-card/`：透卡，程序化水密圆角透明树脂薄片 + 浮雕铸金边框 / 彩透面板 / 折射内印刷着色器。
+- `shikishi/`：色纸，默认加载标准 182×212 mm `.glb` 模型，支持 Copic 纸纤维/动态文字金属笔签名/背面洒金和纸着色器与纯粉底色实时投影背景。
 - `film/`：相纸，复用 `CardBag.shader` 端口与烫金/烫银参数。
 - `acrylic/`：亚克力吊坠，钥匙链复用 CardBag，玻璃与贴纸使用 Glass/Sticker shader。
 - `standee/`：亚克力立牌，复用 Glass/Sticker shader 并维护立牌场景和底座参数。
 - `acrylic-block/`：亚克力方砖，支持横款/竖款共享模型、独立正反贴纸与玻璃侧壁折射。
-- `card/`：普通卡牌，正面/背面使用 `src/card/`（Unlit Card shader），中框使用 `src/cardbag/`。
+- [`card/`](./card/README.md) 包含普通卡牌与仿胶片卡。普通卡正反面使用 `src/card/`，仿胶片卡使用独立的开窗模型和印刷材质，两者的侧边均使用 `src/cardbag/`。
 - `physical/pack/`：实物吧唧包，复用 `CardBag.shader` 端口。
 - `ugc-badge/`：UGC 吧唧，按材质名切换正面镀膜/镭射效果。
 - `ugc-card/`：UGC 卡牌，支持 CardBag 与 Card_Lit 正背面材质。
+- [`lenticular-card/`](./lenticular-card/README.md) 实现光栅卡，品类 ID 为 `lenticular_card`。75 线竖版根据主图和附加图的总数自动生成双变、三变或四变印版，正反两面共用。横版支持双图。
 
 新增品类时先补 catalog、场景参数、材质 preset、资源映射和 viewer spec，通过本目录注册表接入，不要在 `app/` 或 `main.ts` 中硬编码品类分支。

@@ -4,6 +4,8 @@
 
 ## 主要文件
 
+- [`viewAngleFrame.ts`](./viewAngleFrame.ts) 提供按视角选帧的 TypeScript 参考计算和 GLSL 函数。将相机到物体中心和片元的向量投影到同一水平轴，得到带方向的信号。用 `angleSignalForDegrees` 转换角度阈值，再用 `frameBlend` 求帧权重。是否对信号取绝对值、切换角度和视差幅度由品类自行决定。
+
 - `cubemap/`：共享 LDR 图像 Cubemap 转换与加载；显式区分单面、全景和 horizontal cross，统一 Linear 解码、目标面尺寸、设备能力和异步生命周期处理。HDR EXR 探针保持独立流程。
 
 - `reflectionProbe.ts`：读取 Unity 导出的 EXR 反射探针 atlas，拆成 Babylon cube texture，并按品类 probe definition 处理 HDR filtering、mipmap、强度和方向；站内详情页 loading timeline 会细分记录 EXR fetch、decode、atlas split 和 prefilter 耗时。为缩短首帧时间，`prefetchUnityReflectionProbeData` 把 fetch/解码/拆面提前到引擎创建前（不需要 engine），`deferPrefilter` 让 HDR 预滤波后台执行——材质先拿到未滤波的 cube（等同 generated-mips），预滤波完成后同一纹理对象原地升级。吧唧默认使用 `Pre_ReflectionProbe_001`，`Mat_BadgeFront_002` 使用 `Pre_ReflectionProbe_002`，相纸使用 `Pre_ReflectionProbe_004`，亚克力吊坠使用 `Pre_ReflectionProbe_002`，亚克力立牌使用 `Pre_ReflectionProbe_002_002`；吧唧 002、亚克力吊坠、亚克力立牌和卡牌复用同一张 `ReflectionProbe_002.exr`，但各自保留 Unity 预制体里的 probe 名称和 box size。

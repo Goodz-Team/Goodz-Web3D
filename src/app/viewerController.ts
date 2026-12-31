@@ -13,6 +13,7 @@ import {
   revealViewerCanvas
 } from "./ui/viewer/loading";
 import { getAppCopy, getItemDisplayName } from "./ui/copy";
+import { lenticularRegion, mountLenticularCanvas } from "./ui/viewer/lenticular";
 import {
   createViewerBacklightToggle,
   createViewerLayerDebug,
@@ -30,9 +31,11 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
     ? document.createElement("span")
     : null;
   let activeViewer: ViewerRuntime | null = null;
+  let disposeLenticularCanvas: (() => void) | null = null;
   let activeViewerRouteKey: string | null = null;
   let disposeBacklightToggle: (() => void) | null = null;
   let viewerRequestId = 0;
+  let pendingLenticular: AbortController | undefined;
   let viewerCreationQueue: Promise<void> = Promise.resolve();
 
   function cleanupBacklightToggle() {
@@ -41,7 +44,11 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
   }
 
   function disposeActiveViewer() {
+    pendingLenticular?.abort();
+    pendingLenticular = undefined;
     cleanupBacklightToggle();
+    disposeLenticularCanvas?.();
+    disposeLenticularCanvas = null;
     activeViewer?.dispose();
     activeViewer = null;
     activeViewerRouteKey = null;
@@ -124,10 +131,17 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
       }
 
       const createStartedAt = performance.now();
+      const controller = category.id === "lenticular_card" ? new AbortController() : undefined;
+      pendingLenticular = controller;
       try {
         writeLoadingTimelineMark("loading.app.viewerCreate.start", loadingTimeline);
         const runtime = await createGoodzViewer(canvas, category, item, {
-          loadingTimeline
+          loadingTimeline,
+          ...(category.id === "lenticular_card" && {
+            signal: controller?.signal,
+            transparentBackground: true,
+            displayRegion: lenticularRegion(canvas, item)
+          })
         });
         writeLoadingTimelineMark("loading.app.viewerCreate.done", loadingTimeline, {
           durationMs: loadingDurationSince(createStartedAt)
@@ -148,6 +162,9 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
         }
         activeViewer = runtime;
         activeViewerRouteKey = routeKey;
+        if (category.id === "lenticular_card") {
+          disposeLenticularCanvas = mountLenticularCanvas(canvas, item, runtime);
+        }
         revealViewerCanvas(canvas);
         renderViewerStatus(category, item, "ready");
         writeLoadingTimelineMark("loading.app.ready", loadingTimeline, {
@@ -159,8 +176,7 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
           return;
         }
 
-        activeViewer = null;
-        activeViewerRouteKey = null;
+        disposeActiveViewer();
         hideViewerCanvas(canvas);
         renderViewerStatus(category, item, "error", getImageDimensionLimitUserMessage(error) ?? undefined);
         writeLoadingTimelineMark("loading.app.error", loadingTimeline, {
@@ -172,6 +188,8 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
           itemId: item.id,
           error
         });
+      } finally {
+        if (pendingLenticular === controller) pendingLenticular = undefined;
       }
     };
 

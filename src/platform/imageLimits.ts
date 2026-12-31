@@ -236,11 +236,23 @@ export function loadImageElementWithLimit(source: ImageSourceLimit) {
   });
 }
 
+// 图片缓存可被多个 viewer 共用。取消时只结束当前 viewer 的等待，及时让出场景构建队列。
+export function waitForImages<T>(loading: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return loading;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+    loading.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
+
 export async function validateImageSourceLimits(sources: ImageSourceLimit[], signal?: AbortSignal) {
   signal?.throwIfAborted();
-  const results = await Promise.allSettled(
+  const loading = Promise.allSettled(
     mergeImageSourceLimits(sources).map((source) => loadImageElementWithLimit(source))
   );
+  const results = await waitForImages(loading, signal);
   signal?.throwIfAborted();
 
   const dimensionErrors: ImageDimensionLimitError[] = [];

@@ -286,6 +286,25 @@
         Back_DisplayCase: []
       });
 
+      function catPreset(count) {
+        const title = count === 4 ? "四只猫 · 四变" : "四只猫 · 三变";
+        const root = "./assets/demo/card/cats/";
+        return {
+          label: `Lenticular Card — ${title}`,
+          ja: `4匹の猫・${count}絵柄`,
+          detail: () => makeCardDetail({
+            id: count === 4 ? "demo-cats-four" : "demo-cats-three",
+            type: "lenticular_card",
+            name: title,
+            front: root + "orange.webp",
+            extras: {
+              lens_lpi: 75,
+              frame_textures: ["gray", "white", "tuxedo"].slice(0, count - 1).map(name => root + name + ".webp")
+            }
+          })
+        };
+      }
+
       const PRESETS = {
         "ugc-badge-laser": {
           ja: "缶バッジ・アストロラーベのホログラム",
@@ -403,6 +422,40 @@
               materialCollection: emptyCollection("THBH_Rarity4_56", ["Mat_CardFace_THBH_56"], ["Mat_CardMid_002"], ["Mat_CardBack_003"])
             })
         },
+        "demo-cats-four": catPreset(4),
+        "demo-cats-three": catPreset(3),
+        "demo-tidal-reverie": {
+          label: "Lenticular Card — 鲸跃日夜",
+          ja: "昼と夜を跳ぶクジラ",
+          detail: () =>
+            makeCardDetail({
+              id: "demo-tidal-reverie",
+              type: "lenticular_card",
+              name: "鲸跃日夜",
+              front: "./assets/demo/card/tidal-reverie/moonrise.webp",
+              extras: {
+                base_img_ui: "./assets/demo/card/lenticular/tidal-reverie.webp",
+                lens_lpi: 75,
+                frame_textures: ["./assets/demo/card/tidal-reverie/sunset.webp"]
+              }
+            })
+        },
+        "demo-apet-75-print": {
+          label: "Lenticular Card — 75 线双变光栅卡",
+          ja: "75 LPI チェンジングカード",
+          detail: () =>
+            makeCardDetail({
+              id: "demo-apet-75-print",
+              type: "lenticular_card",
+              name: "75 线双变光栅卡",
+              front: "./assets/demo/card/moonwing/flight.webp",
+              extras: {
+                base_img_ui: "./assets/demo/card/apet/print-75.webp",
+                lens_lpi: 75,
+                frame_textures: ["./assets/demo/card/moonwing/rest.webp"]
+              }
+            })
+        },
         "instant-film-gold": {
           ja: "フォト風カード・黄昏の天文台（金箔）",
           label: "Instant Film — Twilight Gold Foil",
@@ -496,6 +549,48 @@
               }
             })
         },
+        "enamel-pin-ice-rabbit": {
+          ja: "ピンバッジ・氷藍の霊兎（プリカジュール）",
+          label: "Enamel Pin — 冰蓝灵兔 · 空窗珐琅钥匙链",
+          detail: () =>
+            makeCardDetail({
+              id: 15,
+              type: "enamel_pin",
+              name: "冰蓝灵兔 · 空窗珐琅钥匙链",
+              front: "./assets/demo/enamel-pin/ice-rabbit-thumb.png",
+              extras: {
+                base_img_ui: "./assets/demo/enamel-pin/ice-rabbit-thumb.png",
+                base_3d_web: "./assets/demo/enamel-pin/ice-rabbit.bin",
+                refraction_pattern: "./assets/demo/enamel-pin/ice-rabbit-optical.webp",
+                normal_map_texture_back: "./assets/demo/enamel-pin/ice-rabbit-wing.webp",
+                enamel_charm_config: {
+                  modelCenter: [-91, 344, 0],
+                  primaryEnamel: {
+                    mapRotationRad: -0.21822998773,
+                    restOrigin: [-52.5, 199.5],
+                    posedOrigin: [-91.0, 194.9173456034]
+                  },
+                  secondaryEnamel: {
+                    uvCenter: [72, 418],
+                    mapRotationRad: 0.02978826494,
+                    restOrigin: [-38.0, 506.0],
+                    posedOrigin: [-38.0, 506.0]
+                  },
+                  beads: {
+                    items: [
+                      { center: [-91.0, 425.68670508, 0], radius: 49.2 },
+                      { center: [-91.0, 326.223143913, 0], radius: 49.2 }
+                    ]
+                  },
+                  bell: {
+                    center: [-144.541798942, 503.039668911, 28.726596569],
+                    innerRadius: 40.1
+                  }
+                },
+                goodz_material: "enamel-charm"
+              }
+            })
+        },
         "clear-card-moontide": {
           ja: "クリアカード・汐 Moontide",
           label: "Clear Card — 汐 · Moontide",
@@ -508,6 +603,43 @@
               extras: {
                 base_img_ui: "./assets/demo/clear-card/moontide-thumb.webp",
                 clear_card_mould_texture: "./assets/demo/clear-card/moontide-mould.webp"
+              }
+            })
+        },
+        "shikishi-sakura-long": {
+          ja: "色紙・桜吹雪（コピック）",
+          label: "Shikishi — 樱吹雪 · Copic 色纸（长发）",
+          detail: () =>
+            makeCardDetail({
+              id: 16,
+              type: "shikishi",
+              name: "樱吹雪 · Copic 签绘色纸",
+              front: "./assets/demo/shikishi/sakura-long-front.webp",
+              extras: {
+                base_img_ui: "./assets/demo/shikishi/sakura-long-thumb.webp",
+                shikishi_signature_text: null,
+                shikishi_signature_texture: "./assets/demo/shikishi/sakura-autograph.webp"
+              }
+            })
+        },
+        "shikishi-batch-template": {
+          ja: "色紙・汎用テンプレート（キャラ画像＋文字）",
+          label: "Shikishi — 批量通用模板（人物图 + 任意文字）",
+          detail: () =>
+            makeCardDetail({
+              id: 17,
+              type: "shikishi",
+              name: "绯雪 · 桜狐签绘色纸",
+              front: "./assets/demo/standee/hiyu/front.webp",
+              extras: {
+                base_img_ui: "./assets/demo/standee/hiyu/thumbnail.webp",
+                shikishi_signature_text: "绯雪\nひゆ",
+                shikishi_config: {
+                  artMode: "auto",
+                  artFit: "contain",
+                  artPaddingMm: 4,
+                  signatureFinish: "gold"
+                }
               }
             })
         },
@@ -701,10 +833,12 @@
       langBtn.addEventListener("click", () => switchLanguage(locale === "en" ? "zh" : "en"));
       langAlt.addEventListener("click", () => switchLanguage(locale === "ja" ? "zh" : "ja"));
 
+      const requestedPreset = new URLSearchParams(window.location.search).get("preset");
       for (const [key, entry] of Object.entries(PRESETS)) {
         const option = document.createElement("option");
         option.value = key;
         option.textContent = entry.label;
+        if (key === requestedPreset) option.selected = true;
         presetSelect.appendChild(option);
       }
 

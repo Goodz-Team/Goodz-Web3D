@@ -35,6 +35,18 @@ export type CardSharedAssets = {
 
 export type CardItem = CatalogItemBase & {
   frontTextureUrl: string;
+  filmCard?: {
+    modelUrl: string;
+    frameMaskUrl: string;
+    width: number;
+    height: number;
+    cornerRadius: number;
+    frameThickness: number;
+    filmThickness: number;
+    /** Window in the 640 × 1000 print mask. Corner radii start at the top left and run clockwise. */
+    opening: [x: number, y: number, width: number, height: number];
+    radii: [number, number, number, number];
+  };
   /** 服务器下发的完整材质集合对象（优先使用） */
   materialCollection?: CardMaterialCollection;
   /** 服务器下发的 goodz_material，用于从 materialPresets.json 读取 Front/Middle/Back 材质球 */
@@ -61,6 +73,7 @@ export type CardCategory = CatalogCategory<CardItem, CardSharedAssets> & {
 };
 
 const SHARED_TEXTURE_ROOT = "assets/shared/textures";
+const FILM_CARD_ROOT = "assets/demo/card/film-card";
 const CARD_CATEGORY_NAME = "卡片";
 
 export const CARD_CATEGORY: CardCategory = {
@@ -147,6 +160,21 @@ export const CARD_CATEGORY: CardCategory = {
       backNormalTextureUrl: assetUrl("assets/demo/card/thbh1-back/normal.webp"),
       backLaserMaskTextureUrl: assetUrl("assets/demo/card/thbh1-back/laser-mask.webp"),
       backGlossOilMaskTextureUrl: assetUrl("assets/demo/card/thbh1-back/gloss-oil-mask.webp")
+    },
+    {
+      id: "lotus-rain",
+      name: "仿胶片卡 · 荷塘青雨",
+      code: "Lotus Rain",
+      thumbnailUrl: assetUrl(`${FILM_CARD_ROOT}/FilmCard_LotusRain_Thumb.webp`),
+      frontTextureUrl: assetUrl(`${FILM_CARD_ROOT}/FilmCard_LotusRain.webp`),
+      filmCard: {
+        modelUrl: assetUrl(`${SHARED_TEXTURE_ROOT}/bases/Mod_FilmCard.glb`),
+        frameMaskUrl: assetUrl(`${FILM_CARD_ROOT}/FilmCard_LotusRain_Mask.webp`),
+        width: 52.8, height: 88, cornerRadius: 2,
+        frameThickness: 0.6, filmThickness: 0.1,
+        opening: [36, 91, 568, 762],
+        radii: [0, 50, 0, 50]
+      }
     }
   ]
 };

@@ -7,11 +7,13 @@ export type CategoryId =
   | "batchi"
   | "enamel_pin"
   | "clear_card"
+  | "shikishi"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
   | "acrylic_block"
   | "card"
+  | "lenticular_card"
   | "physical"
   | "ugc-badge"
   | "ugc-card";

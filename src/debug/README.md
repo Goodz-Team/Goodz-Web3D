@@ -1,6 +1,6 @@
 # debug
 
-本目录是项目唯一的通用 debug 入口。它只维护运行时日志、debug build id 和 Unity 后处理隔离参数；亚克力材质、图层、背景色和 pass 隔离类 URL 接口已经移除，避免诊断参数进入正式渲染链路。
+本目录是项目的通用 debug 入口，维护运行时日志、debug build id、后处理和卡面调试参数。各品类在自己的渲染模块中使用相应参数。
 
 ## 文件边界
 
@@ -48,6 +48,8 @@ http://127.0.0.1:5173/?debug&unityPostDebug=1&unityBloom=0#/acrylic/wts1-acrylic
 `verify` 是 Playwright 验证脚本使用的运行标记，不参与 runtime debug 逻辑。
 
 ## 常用排查配方
+
+运行 `npm run dev` 后，打开[带日志的光栅卡详情](http://localhost:5173/?debug#/lenticular_card/apet-75-print)查看加载过程。换图和固定角度检查可在 [Embed SDK 演练场](http://localhost:5173/embed-demo.html?preset=demo-apet-75-print)进行，详见[光栅卡说明](../categories/lenticular-card/README.md#嵌入与换图)。
 
 查看运行时日志：
 

@@ -16,8 +16,6 @@
 
 ## 3D デモ
 
-[缶バッジのフィルム全11種を同じ絵柄で見比べる](./docs/badge-films.md)
-
 デモでグッズをドラッグすると、傾きに合わせて光が動きます。缶バッジならピンが落とす影、アクリルなら縁からのぞく裏面の絵柄にも注目してください。各カテゴリの見どころは[対応カテゴリ](#対応カテゴリ)にまとめました。
 
 ## GoodZ Web3D の特徴
@@ -80,7 +78,7 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 
 ## 対応カテゴリ
 
-カタログを先に読み込み、選んだカテゴリの描画処理を `import()` で読み込みます。
+カタログを先に読み込み、選んだカテゴリの描画処理を `import()` で読み込みます。ここでは10種類を例に挙げます。全カテゴリは末尾の[詳細](#詳細)をご覧ください。
 
 | カテゴリ | ID | 見どころ | シェーダー |
 | --- | --- | --- | --- |
@@ -92,9 +90,10 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 | アクリルブロック | `acrylic_block` | 厚みのある板の側面を通る光（縦型・横型） | `Glass`、`Sticker` |
 | コレクションカード | `card` | ニス、箔、屈折などを重ねる24段階の処理 | `Card`、`CardBag` |
 | オリジナルカード | `ugc-card` | 表裏の絵柄と加工マスク | `CardBag`、`Card_Lit` |
+| [レンチキュラーカード](./src/categories/lenticular-card/README.md) | `lenticular_card` | 75 LPI の縦型は 2～4 種類、横型は 2 種類の絵柄を切り替え | `Lenticular` |
 | ブラインドパック | `physical` | 表裏の金属光沢と貼り替えられるシール | `CardBag` |
 
-全9カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
+各カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
 
 ## 描画と実装のポイント
 
@@ -102,7 +101,7 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 
 テクスチャのデコードから箔の反射光の合成、環境反射、トーンマッピングまでをリニア色空間で処理します。EXR 反射プローブの先読みと段階的なフィルタリング、リアルタイムの影、ブルームや色調の調整にも対応します。
 
-### 2. 4系統の GLSL シェーダー
+### 2. 独自の GLSL シェーダー
 
 - `CardBag`（`src/cardbag/`）は金属、ラメ、箔押し、キューブマップを使った反射を担当します。
 - `Card`（`src/card/`）はライトに依存せず、箔やニス、コート、屈折を重ねます。
@@ -158,11 +157,17 @@ ES モジュールと iframe を利用できます。画像 URL を含む `cardD
 
 iframe では `dist/embed.html` を配信し、`cardId` または `ugcId`、`apiBaseUrl`、`v` または `assetVersion`、`pixelRatio`、`preview=1`、`transparentBackground=true`、`showSparkleToggle=1`、`regionWidth`、`regionCenterX`、`regionCenterY` を必要に応じて指定します。
 
+### レンチキュラーカードの作り方
+
+縦型は `type` を `lenticular_card`、`lens_lpi` を数値の `75` に設定します。正面の画像を `main_texture` に、追加の画像を `frame_textures` に指定します。合計枚数に応じて両面共通の印刷用画像が自動で作られます。画像はすべて同じサイズにそろえ、長辺は **2048 px** 以内に収めてください。推奨サイズは **1270 × 1760 px** です。
+
+[2 枚の例](http://localhost:5173/embed-demo.html?lang=ja&preset=demo-apet-75-print)では、左右どちらにドラッグしても 2 枚目が見えます。[3 枚の例](http://localhost:5173/embed-demo.html?lang=ja&preset=demo-cats-three)では右にドラッグすると 2 枚目、左にドラッグすると 3 枚目が見えます。[4 枚の例](http://localhost:5173/embed-demo.html?lang=ja&preset=demo-cats-four)では、左右どちらかにさらに傾けると 4 枚目が見えます。`lens_lpi` を省略すると横型になり、追加画像は先頭の 1 枚だけ使います。
+
 ## ディレクトリ構成
 
 ```text
 Goodz-Web3D/
-├── docs/                 # フィルム比較とデモ画像
+├── docs/                 # 詳細とデモ画像
 ├── public/               # embed.html、embed-demo.html、モデルとテクスチャ
 ├── src/
 │   ├── app/              # デモ画面とハッシュルーター
@@ -186,3 +191,7 @@ Goodz-Web3D/
 - ソースコード、シェーダー、スクリプト、ドキュメントには [Apache License 2.0](./LICENSE) が適用されます。
 - デモのイラスト、テクスチャ、サンプルモデル、`docs/media/` の紹介画像、ブランド名や商標の権利は各権利者に帰属します。これらは本リポジトリのデモ専用です。商用利用や再配布の際は自分の素材に差し替えてください。詳しくは [NOTICE](./NOTICE) をご覧ください。
 - GoodZ Web3D は独立したプロジェクトです。Web3D Consortium との提携関係はなく、同団体の推薦も受けていません。
+
+## 詳細
+
+全カテゴリの一覧と缶バッジのフィルム比較は、[詳細](./docs/details.md)にまとめました。

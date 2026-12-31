@@ -26,8 +26,6 @@
 
 All previews below are captured directly from the built-in demos in this repository (rendered live in WebGL via Babylon.js + custom GLSL shaders):
 
-[Compare all 11 badge films](./docs/badge-films.md)
-
 <table>
   <tr>
     <td align="center" width="33%">
@@ -131,6 +129,8 @@ Once Vite starts (default port `5173`), open in your browser:
 - **Demo Showcase App (EN / 中文 toggleable)**: `http://localhost:5173/` (or `http://localhost:5173/?lang=en` / `http://localhost:5173/?lang=zh`)
 - **Zero-Backend Embed SDK Playground**: `http://localhost:5173/embed-demo.html` — switch presets, edit `cardDetail` JSON live, control rotation, toggle transparent background, and export PNG screenshots or alpha maps.
 
+To add a work to the showcase, place its artwork under `public/assets/demo/` and register an item with a unique ID in the [category](./src/categories/README.md)'s `catalog.ts`. The gallery lists the new item automatically. Open it in the shared 3D viewer at `#/<category-id>/<item-id>`. Gallery links omit the `demo-` prefix from item IDs when the shorter ID is available. Existing links still work. To try different images or materials, edit the preset in the playground.
+
 ### 4. Production Build, Preview & Verification
 
 ```bash
@@ -153,7 +153,7 @@ Deploy the generated `dist/` folder to any static host (Nginx, Cloudflare Pages,
 
 ## Supported Categories
 
-Lightweight catalog registration paired with dynamic `import()` lazy-loading across **9 collectible categories**:
+Viewers load on demand via dynamic `import()`. The table shows **10 example categories**. See [Details](#details) for the full list.
 
 | Category | ID | Craft & Visual Highlights | Shader Family |
 | :--- | :--- | :--- | :--- |
@@ -165,9 +165,10 @@ Lightweight catalog registration paired with dynamic `import()` lazy-loading acr
 | 🧊 **Acrylic Blocks** | `acrylic_block` | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights | `Glass` + `Sticker` |
 | 🃏 **Collectible Cards** | `card` | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel) | `Card` + `CardBag` |
 | ✨ **UGC Cards** | `ugc-card` | Dynamic front/back artwork & craft masks with lit card shaders & presets | `CardBag` + `Card_Lit` |
+| 🦋 **[Lenticular Cards (光栅)](./src/categories/lenticular-card/README.md)** | `lenticular_card` | Tilt to reveal 2–4 images on a 75 LPI portrait card or 2 images on a landscape card | `Lenticular` |
 | 🛍️ **Foil Packs** | `physical` | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker | `CardBag` |
 
-> **Built-in Demo Assets**: This repository includes ready-to-run local demo assets under `public/assets/demo/` covering **all 9 categories** (`batchi`, `ugc-badge`, `instant_film`, `acrylic`, `acrylic_stand`, `acrylic_block`, `card`, `ugc-card`, and `physical`). Demo artwork is provided for demonstration only — see [License & Demo Assets Notice](#license--demo-assets-notice).
+> Local samples live under `public/assets/demo/`. Use these assets only to demonstrate this repository. See [License & Demo Assets Notice](#license--demo-assets-notice).
 
 ---
 
@@ -177,7 +178,8 @@ Lightweight catalog registration paired with dynamic `import()` lazy-loading acr
 - Texture decoding, HDR foil/specular energy accumulation, environment reflection, and tone mapping all run consistently in linear color space—eliminating washed-out greys and clipped highlights.
 - Built-in **EXR reflection probe decoding** (with prefetch & progressive background HDR prefiltering), **real-time directional shadow maps**, and configurable **Bloom + Lift/Gamma/Gain** post-processing.
 
-### 2. Four Custom GLSL Shader Families
+### 2. Custom GLSL Shader Families
+- **`Lenticular`** uses refraction to determine how much of each image is visible. The print receives direct light. The curved lenses and textured coating reflect the lamps and the environment. At small sizes the shader averages the reflections across each lens.
 - **`CardBag` (`src/cardbag/`)**: Lit metallic, laser cubemap reflection, glitter sparkle, hot-stamping, and hardware shaders shared by badges, instant film, foil packs, and keyrings.
 - **`Card` (`src/card/`)**: Unlit multi-stage card craft shader reproducing layered foil, varnish, coating, hot-stamping, and refraction via cubemaps + ramps + dual Fresnel.
 - **`Card_Lit` (`src/categories/ugc-card/cardLit/`)**: Packs 2D craft maps into a WebGL2 `sampler2DArray` to deliver rich lit card surfaces within WebGL2's 16-texture-unit limit.
@@ -242,6 +244,34 @@ Embed an interactive 3D collectible into any web page in just a few lines:
 
 For iframe embedding, deploy `dist/embed.html` and pass query parameters (`cardId` / `ugcId`, `apiBaseUrl`, `v` / `assetVersion`, `pixelRatio`, `preview=1`, `transparentBackground=true`, `showSparkleToggle=1`, `regionWidth`, `regionCenterX`, `regionCenterY`).
 
+### Make a lenticular card 光栅
+
+Choose **2, 3, or 4 images** for a 75 LPI portrait card. Set `lens_lpi` to the number `75`, use `main_texture` for the straight-on view A, and list the other image URLs in `frame_textures` in the order shown below. The renderer derives the image count from `1 + frame_textures.length` and builds one interlaced print for both sides.
+
+| Playground example | `frame_textures` order | Drag right | Drag left | Drag farther either way |
+| --- | --- | --- | --- | --- |
+| [2 images](http://localhost:5173/embed-demo.html?preset=demo-apet-75-print) | `[B]` | B | B | — |
+| [3 images](http://localhost:5173/embed-demo.html?preset=demo-cats-three) | `[B, C]` | B | C | — |
+| [4 images](http://localhost:5173/embed-demo.html?preset=demo-cats-four) | `[B, C, D]` | B | C | D |
+
+Use identical image dimensions, ideally **1270 × 1760 px**, with at most **2048 px** on the longer edge. Pass this two-image `cardDetail` to `mountGoodzViewer` or paste it into the playground and apply the JSON.
+
+```json
+{
+  "card": {
+    "id": "moonwing",
+    "type": "lenticular_card",
+    "name": "Moonlit Wings",
+    "lens_lpi": 75,
+    "base_img_ui": "./assets/demo/card/moonwing/flight.webp",
+    "main_texture": "./assets/demo/card/moonwing/flight.webp",
+    "frame_textures": ["./assets/demo/card/moonwing/rest.webp"]
+  }
+}
+```
+
+Omit `lens_lpi` for a landscape card, which uses only the first additional image. See the [lenticular card guide](./src/categories/lenticular-card/README.md) for artwork requirements and complete examples.
+
 ---
 
 ## Architecture Overview
@@ -257,7 +287,7 @@ Goodz-Web3D/
 │   ├── app/              # Standalone bilingual (EN / 中文) demo SPA shell & hash router
 │   ├── cardbag/          # CardBag lit metallic / laser / glitter / hot-stamping shaders
 │   ├── card/             # Card 24-stage Unlit collectible card shaders
-│   ├── categories/       # 9 categories: catalogs, scene configs, presets & lazy-loaded viewers
+│   ├── categories/       # catalogs, scene configs, presets & lazy-loaded viewers
 │   ├── config/           # Runtime switches, platform policies & optional CDN origin map
 │   ├── debug/            # Debug URL flags, ring-buffer logger & loading timeline
 │   ├── embed/            # ESM embed SDK (mountGoodzViewer, preloading, dual-canvas swap)
@@ -279,3 +309,9 @@ Goodz-Web3D/
 - **Source Code**: All source code, shaders, scripts, and documentation in this repository are licensed under the [Apache License, Version 2.0](./LICENSE).
 - **Demo Assets & Trademarks (Demonstration Only)**: Demonstration artwork, textures, sample 3D models under `public/assets/demo/`, showcase media under `docs/media/`, and Goodz brand names/trademarks are **All Rights Reserved** and are provided strictly for demonstrating this repository — they are **not** licensed under Apache-2.0 for commercial reuse or redistribution. Replace them with your own assets when deploying. See [`NOTICE`](./NOTICE) for full details.
 - **Independent Project**: GoodZ Web3D is not affiliated with or endorsed by the Web3D Consortium.
+
+---
+
+## Details
+
+See [Details](./docs/details.md) for every category and the badge film comparison.

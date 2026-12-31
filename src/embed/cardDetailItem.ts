@@ -2,6 +2,7 @@ import { BLOCK_CATEGORY } from "../categories/acrylic-block/catalog";
 import type { ClearCardMetalPreset } from "../categories/clear-card/types";
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
+import { LENTICULAR_CONFIG, normalizePrintFrameUrls } from "../categories/lenticular-card/config";
 import {
   UGC_CARD_FRONT_CARD_LIT_MATERIALS,
   UGC_CARD_FRONT_MATERIALS
@@ -13,11 +14,13 @@ export type GoodzCategoryId =
   | "batchi"
   | "enamel_pin"
   | "clear_card"
+  | "shikishi"
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
   | "acrylic_block"
   | "card"
+  | "lenticular_card"
   | "physical"
   | "ugc-badge"
   | "ugc-card";
@@ -26,6 +29,23 @@ const UGC_CARD_FRONT_MATERIAL_NAMES = new Set([
   ...UGC_CARD_FRONT_MATERIALS.map((material) => material.unityMaterialName),
   ...UGC_CARD_FRONT_CARD_LIT_MATERIALS.map((material) => material.unityMaterialName)
 ]);
+
+// 预览由挂载入口决定，避免与外部 JSON 中的同名字段冲突。
+const samplePreview = Symbol("samplePreview");
+type DisplayDetail = CardDetailResult & { [samplePreview]?: true };
+
+export function selectFrontTexture(detail: CardDetailResult, preview: boolean): DisplayDetail {
+  if (!preview) return detail;
+
+  const sample = detail.card.main_texture_sample;
+  if (typeof sample !== "string" || !sample.trim()) {
+    throw new Error("Goodz preview detail has no SAMPLE front texture");
+  }
+  const card = { ...detail.card, main_texture: sample, base_img_ui: sample };
+  // 只有第一帧有水印预览图。不要让原始附加帧进入预览缓存或纹理加载流程。
+  if (card.type.toLowerCase() === "lenticular_card") delete card.frame_textures;
+  return { ...detail, card, [samplePreview]: true };
+}
 
 export function mapCardTypeToCategoryId(
   card: CardDetail,
@@ -59,7 +79,7 @@ function resolveClearCardMetalPresetHint(value?: string): ClearCardMetalPreset |
 
 export function buildItemFromCardDetail(
   categoryId: GoodzCategoryId,
-  result: CardDetailResult
+  result: DisplayDetail
 ): GoodzItem {
   const { card, materials } = result;
   const base = {
@@ -103,6 +123,18 @@ export function buildItemFromCardDetail(
           shaderStyle: "plique-a-jour"
         } as GoodzItem;
       }
+      if (card.goodz_material === "enamel-charm" || card.goodz_material === "ice-rabbit-enamel") {
+        const opticalUrl = card.refraction_pattern ?? card.normal_map_texture ?? undefined;
+        const secondaryOpticalUrl = card.normal_map_texture_back ?? card.masking_ink_texture ?? undefined;
+        return {
+          ...base,
+          broochMeshUrl: card.brooch_mesh_url ?? card.base_3d_web ?? "",
+          ...(opticalUrl ? { charmOpticalTextureUrl: opticalUrl } : {}),
+          ...(secondaryOpticalUrl ? { charmSecondaryOpticalTextureUrl: secondaryOpticalUrl } : {}),
+          ...(card.enamel_charm_config ? { charmConfig: card.enamel_charm_config } : {}),
+          shaderStyle: "enamel-charm"
+        } as GoodzItem;
+      }
       const reliefUrl = card.brooch_relief_texture ?? card.masking_ink_texture ?? undefined;
       return {
         ...base,
@@ -139,6 +171,41 @@ export function buildItemFromCardDetail(
       } as GoodzItem;
     }
 
+    case "shikishi": {
+      const signatureText =
+        card.shikishi_signature_text?.trim() || card.shikishi_config?.signatureText?.trim() || undefined;
+      const signatureUrl =
+        !signatureText
+          ? (card.shikishi_signature_texture ?? card.hot_stamping_texture ?? undefined)
+          : undefined;
+      const flakesUrl = card.shikishi_flakes_texture ?? card.back_texture ?? undefined;
+      const materialHint = card.goodz_material?.trim().toLowerCase();
+      const artModeHint =
+        materialHint === "color"
+          ? ("color" as const)
+          : materialHint === "lineart"
+            ? ("lineart" as const)
+            : materialHint === "auto"
+              ? ("auto" as const)
+              : undefined;
+      const mergedConfig =
+        card.shikishi_config || artModeHint
+          ? {
+              ...(artModeHint ? { artMode: artModeHint } : {}),
+              ...(card.shikishi_config ?? {})
+            }
+          : undefined;
+      return {
+        ...base,
+        ...(card.base_3d_web ? { modelUrl: card.base_3d_web } : {}),
+        frontTextureUrl: card.main_texture,
+        ...(signatureText ? { signatureText } : {}),
+        ...(signatureUrl ? { signatureTextureUrl: signatureUrl } : {}),
+        ...(flakesUrl ? { goldFlakesTextureUrl: flakesUrl } : {}),
+        ...(mergedConfig ? { shikishiConfig: mergedConfig } : {})
+      } as GoodzItem;
+    }
+
     case "card":
       return {
         ...base,
@@ -158,6 +225,27 @@ export function buildItemFromCardDetail(
         backGlossOilMaskTextureUrl: card.gloss_varnish_texture_back ?? undefined,
         backNormalTextureUrl: card.normal_map_texture_back ?? undefined
       } as GoodzItem;
+
+    case "lenticular_card": {
+      const extra = Array.isArray(card.frame_textures) ? card.frame_textures : [];
+      if (card.lens_lpi === LENTICULAR_CONFIG.lensLpi) {
+        // 预览沿用竖版构图和默认卡背，水印单图不参与制版。
+        if (result[samplePreview]) return { ...base, portrait: true, frontTextureUrl: card.main_texture.trim() };
+        return {
+          ...base,
+          kind: "print",
+          lensLpi: card.lens_lpi,
+          frameTextureUrls: normalizePrintFrameUrls([card.main_texture, ...extra])
+        };
+      }
+      const secondTextureUrl = typeof extra[0] === "string" ? extra[0].trim() : "";
+      return {
+        ...base,
+        frontTextureUrl: card.main_texture,
+        ...(secondTextureUrl ? { secondTextureUrl } : {}),
+        ...(card.main_texture_back ? { backTextureUrl: card.main_texture_back } : {})
+      };
+    }
 
     case "instant_film":
       return {

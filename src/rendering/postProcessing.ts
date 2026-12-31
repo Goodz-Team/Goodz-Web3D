@@ -377,12 +377,24 @@ function createUnityBloomPyramid(
   scene: Scene,
   camera: Camera,
   engine: Engine,
-  lensDirtTexture: Texture,
   dirtStrength: number,
   bloomAlphaMask: number,
   effectiveBloom: EffectiveBloomConfig,
   effectiveMsaaSamples: number
 ) {
+  const lensDirtTexture = effectiveBloom.dirtTextureUrl
+    ? new Texture(effectiveBloom.dirtTextureUrl, scene, true, false, Texture.BILINEAR_SAMPLINGMODE)
+    : RawTexture.CreateRGBATexture(
+        new Uint8Array([0, 0, 0, 255]),
+        1,
+        1,
+        scene,
+        false,
+        false,
+        Texture.NEAREST_SAMPLINGMODE
+      );
+  lensDirtTexture.gammaSpace = false;
+
   // URP bloom builds a downsample/upsample pyramid instead of a single blur pass.
   const scatter = unityBloomScatterToRadius(effectiveBloom.scatter);
   const mipCount = getUnityBloomMipCount(engine);
@@ -528,7 +540,7 @@ export function applyUnityPostProcessing(
     msaaSamples?: number;
     fxaaEnabled?: boolean;
   }
-) {
+): UnityPostRuntimeState {
   prepareUnityImageProcessing(scene);
 
   registerUnityPostProcessShaders();
@@ -560,20 +572,8 @@ export function applyUnityPostProcessing(
   pipeline.bloomEnabled = false;
   pipeline.grainEnabled = false;
 
-  const lensDirtTexture = effectiveBloom.dirtTextureUrl
-    ? new Texture(effectiveBloom.dirtTextureUrl, scene, true, false, Texture.BILINEAR_SAMPLINGMODE)
-    : RawTexture.CreateRGBATexture(
-        new Uint8Array([0, 0, 0, 255]),
-        1,
-        1,
-        scene,
-        false,
-        false,
-        Texture.NEAREST_SAMPLINGMODE
-      );
-  lensDirtTexture.gammaSpace = false;
-
-  const applyBloom = UNITY_POST.bloom.active && postDebug.bloomEnabled;
+  // Both bloom and lens dirt are multiplied by the effective intensity in the merge pass.
+  const applyBloom = UNITY_POST.bloom.active && postDebug.bloomEnabled && effectiveBloom.intensity !== 0;
   const applyLiftGammaGain = UNITY_POST.liftGammaGain.active && postDebug.liftGammaGainEnabled;
 
   if (applyBloom) {
@@ -581,7 +581,6 @@ export function applyUnityPostProcessing(
       scene,
       camera,
       engine,
-      lensDirtTexture,
       options.lensDirtScale,
       (options.bloomAlphaMask ?? true) ? 1 : 0,
       effectiveBloom,
@@ -623,6 +622,8 @@ export function applyUnityPostProcessing(
   if (options.fxaaEnabled) {
     new FxaaPostProcess("unity-post-fxaa", 1, camera, Texture.BILINEAR_SAMPLINGMODE, engine, false);
   }
+
+  return { active: true, linearOutputActive: true, bloomActive: applyBloom };
 }
 
 export function applyUnityLinearResolve(
