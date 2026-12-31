@@ -1,4 +1,4 @@
-import { createCardBagViewer, type CardBagPostProcessingOptions } from "../../runtime/cardBagViewer";
+import { createCardBagViewer, type CardBagPostProcessingOptions, type CardBagViewerSpec } from "../../runtime/cardBagViewer";
 import { ITEM_MAIN_IMAGE_MAX_EDGE } from "../../platform/imageLimits";
 import type { ViewerRuntime } from "../../runtime/viewerTypes";
 import { UNITY_PRE_REFLECTION_PROBE_002 } from "../../rendering/reflectionProbe";
@@ -89,19 +89,7 @@ async function resolveCardPresetIds(item: CardItem, resolve: AssetUrlResolver, s
   };
 }
 
-/**
- * Step 4 viewer.
- *
- * Mid slot continues to render through the existing CardBag port (Mid is
- * `LYP_FX/CardBag` in Unity). Face and Back slots are routed to the
- * dedicated `src/card/` port (`LYP_FX/Card`). The Card port currently has
- * stages 1, 2 and 24 implemented (Steps 5-7 will fill in the rest).
- *
- * The injection happens in `afterTuneMeshes`: cardbag tuneMeshes already ran,
- * so the Mid mesh is bound to its hardware-slot CardBag material. Building
- * the Card material system at this point and re-binding the Face/Back
- * primitives leaves Mid untouched and keeps the runtime contract intact.
- */
+/** Regular and film cards share the scene and gestures but load different meshes and finishes. */
 export async function createCardViewer(
   canvas: HTMLCanvasElement,
   item: CardItem,
@@ -109,38 +97,7 @@ export async function createCardViewer(
   options: CategoryViewerOptions = {}
 ): Promise<ViewerRuntime> {
   const resolveAssetUrl = options.assetUrl ?? assetUrl;
-  // Choose the concrete preset (shader parameters + texture assets). Face and
-  // Back each have multiple Unity material balls; the item declares which one
-  // to use, either via goodzMaterial (server config) or explicit preset IDs.
-  // Fallbacks keep 5_YueBo / CardBack_002 working when nothing is set.
-  const { facePresetId, backPresetId } = await resolveCardPresetIds(item, resolveAssetUrl, options.signal);
-
-  const facePresetAssets = resolvePresetAssetUrls(CARD_FACE_PRESET_ASSETS[facePresetId] ?? CARD_FACE_PRESET_ASSETS["face_5_yue_bo"], resolveAssetUrl);
-  const backPresetAssets = resolvePresetAssetUrls(CARD_BACK_PRESET_ASSETS[backPresetId] ?? CARD_BACK_PRESET_ASSETS["back_002"], resolveAssetUrl);
-
-  const faceAssets: CardMaterialAssets = {
-    ...facePresetAssets,
-    mainTexture: item.frontTextureUrl,
-    normalTexture: item.normalTextureUrl ?? facePresetAssets.normalTexture,
-    laserMaskTexture: item.laserMaskTextureUrl ?? facePresetAssets.laserMaskTexture,
-    laserNormalTexture: item.laserNormalTextureUrl ?? facePresetAssets.laserNormalTexture,
-    glossOilMaskTexture: item.glossOilMaskTextureUrl ?? facePresetAssets.glossOilMaskTexture,
-    coatingMaskTexture: item.coatingMaskTextureUrl ?? facePresetAssets.coatingMaskTexture,
-    refPatternNormalTexture: item.refPatternNormalTextureUrl ?? facePresetAssets.refPatternNormalTexture,
-    refPatternMaskTexture: item.refPatternMaskTextureUrl ?? facePresetAssets.refPatternMaskTexture,
-    hotStampingMaskTexture: item.hotStampingMaskTextureUrl ?? facePresetAssets.hotStampingMaskTexture
-  };
-
-  const backAssets: CardMaterialAssets = {
-    ...backPresetAssets,
-    mainTexture: item.backTextureUrl ?? backPresetAssets.mainTexture,
-    normalTexture: item.backNormalTextureUrl ?? backPresetAssets.normalTexture,
-    laserMaskTexture: item.backLaserMaskTextureUrl ?? backPresetAssets.laserMaskTexture,
-    glossOilMaskTexture: item.backGlossOilMaskTextureUrl ?? backPresetAssets.glossOilMaskTexture
-  };
-  const postProcessingOverrides = await loadCardPostProcessingOverrides(sharedAssets.postProcessingUrl, options.signal);
-
-  return createCardBagViewer({
+  const base = {
     canvas,
     item,
     renderDevicePixelRatio: options.renderDevicePixelRatio,
@@ -155,7 +112,6 @@ export async function createCardViewer(
     objectRootName: "card-root",
     visualRootName: "card-unity-import-correction",
     assetRootName: "card-asset-root",
-    modelUrl: sharedAssets.models.cardModelUrl,
     mobileFramingCentering: false,
     cameraByOrientation: {
       vertical: CARD_CAMERA_V,
@@ -185,7 +141,49 @@ export async function createCardViewer(
         shadowSources: { key: "none", violet: "none", fill: "none" }
       },
       shadow: { keyLightId: "key" }
-    },
+    }
+  } satisfies CardBagViewerSpec;
+
+  if (item.filmCard) {
+    const { filmCardSpec } = await import("./filmCard/viewer");
+    options.signal?.throwIfAborted();
+    return createCardBagViewer({
+      ...base,
+      ...filmCardSpec(item.frontTextureUrl, item.filmCard, sharedAssets.textures, resolveAssetUrl)
+    });
+  }
+
+  // Only regular cards need the face and back presets.
+  const { facePresetId, backPresetId } = await resolveCardPresetIds(item, resolveAssetUrl, options.signal);
+
+  const facePresetAssets = resolvePresetAssetUrls(CARD_FACE_PRESET_ASSETS[facePresetId] ?? CARD_FACE_PRESET_ASSETS["face_5_yue_bo"], resolveAssetUrl);
+  const backPresetAssets = resolvePresetAssetUrls(CARD_BACK_PRESET_ASSETS[backPresetId] ?? CARD_BACK_PRESET_ASSETS["back_002"], resolveAssetUrl);
+
+  const faceAssets: CardMaterialAssets = {
+    ...facePresetAssets,
+    mainTexture: item.frontTextureUrl,
+    normalTexture: item.normalTextureUrl ?? facePresetAssets.normalTexture,
+    laserMaskTexture: item.laserMaskTextureUrl ?? facePresetAssets.laserMaskTexture,
+    laserNormalTexture: item.laserNormalTextureUrl ?? facePresetAssets.laserNormalTexture,
+    glossOilMaskTexture: item.glossOilMaskTextureUrl ?? facePresetAssets.glossOilMaskTexture,
+    coatingMaskTexture: item.coatingMaskTextureUrl ?? facePresetAssets.coatingMaskTexture,
+    refPatternNormalTexture: item.refPatternNormalTextureUrl ?? facePresetAssets.refPatternNormalTexture,
+    refPatternMaskTexture: item.refPatternMaskTextureUrl ?? facePresetAssets.refPatternMaskTexture,
+    hotStampingMaskTexture: item.hotStampingMaskTextureUrl ?? facePresetAssets.hotStampingMaskTexture
+  };
+
+  const backAssets: CardMaterialAssets = {
+    ...backPresetAssets,
+    mainTexture: item.backTextureUrl ?? backPresetAssets.mainTexture,
+    normalTexture: item.backNormalTextureUrl ?? backPresetAssets.normalTexture,
+    laserMaskTexture: item.backLaserMaskTextureUrl ?? backPresetAssets.laserMaskTexture,
+    glossOilMaskTexture: item.backGlossOilMaskTextureUrl ?? backPresetAssets.glossOilMaskTexture
+  };
+  const postProcessingOverrides = await loadCardPostProcessingOverrides(sharedAssets.postProcessingUrl, options.signal);
+
+  return createCardBagViewer({
+    ...base,
+    modelUrl: sharedAssets.models.cardModelUrl,
     postProcessing: {
       // Card scene renders on a transparent background; allow bloom from bright
       // card edges to spill outside the card silhouette, matching Unity URP.
