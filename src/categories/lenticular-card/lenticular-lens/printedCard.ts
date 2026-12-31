@@ -7,7 +7,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { CARD_SCENE } from "../../card/scene";
 import { sheetCommon, sheetVertex } from "../apet/apetShader";
-import type { loadLenticularFrames } from "../textures";
+import type { LoadedPrintFrames } from "../textures";
 import { createLensSheet } from "./index";
 import { bareInk, bindInk, createLensInk, type LensInk } from "./ink";
 import { sampleLighting, paperSurface, printedEdge } from "./lighting";
@@ -19,7 +19,7 @@ import { lightUniforms, mountSheet, updateLighting, type Lights } from "./surfac
 export async function createPrintedCard(
   scene: Scene, original: AbstractMesh[], face: AbstractMesh,
   microNormal: BaseTexture, environment: BaseTexture, probe: Vector4,
-  frames: Awaited<ReturnType<typeof loadLenticularFrames>>, signal?: AbortSignal
+  frames: LoadedPrintFrames, signal?: AbortSignal
 ) {
   const { camera, card } = CARD_SCENE;
   const eyeToPaperMm = Vector3.Distance(camera.position, card.position) / card.importScale;
@@ -53,8 +53,10 @@ function createPaper(scene: Scene, face: AbstractMesh, microNormal: BaseTexture,
     fragmentSource: (derivatives ? "#extension GL_OES_standard_derivatives : enable\n#define LENS_DERIVATIVES\n" : "")
       + sheetCommon + sampleLighting + bareInk + printedEdge + paperSurface
   }, {
+    defines: [`#define INK_COUNT ${ink.frameCount}`],
     attributes: ["position", "normal", "uv"],
-    uniforms: ["world", "worldViewProjection", "eye", "dimensions", "ior", "outputLinear", ...lightUniforms, "inkLayout"],
+    uniforms: ["world", "worldViewProjection", "eye", "dimensions", "ior", "outputLinear", ...lightUniforms,
+      "inkLayout", "inkCenters"],
     samplers: ["plate", "microNormal"]
   });
   shader.backFaceCulling = false;

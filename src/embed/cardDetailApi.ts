@@ -8,6 +8,7 @@
 
 import type { ClearCardConfig } from "../categories/clear-card/types";
 import type { EnamelCharmConfig, PliqueAJourConfig } from "../categories/enamel-pin/types";
+import type { LENTICULAR_CONFIG } from "../categories/lenticular-card/config";
 import type { ShikishiConfig } from "../categories/shikishi/types";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
@@ -36,10 +37,10 @@ export type CardDetail = {
   type: string;
   base_img_ui: string;
   main_texture: string;
-  /** 光栅卡正面除主图外的帧，当前只使用第一项，尺寸须与主图一致。 */
+  /** 75 线光栅卡传 1 至 3 张同尺寸附加图（右侧、左侧、外侧），横版只取第一张。 */
   frame_textures?: string[] | null;
-  /** 光栅卡填 75 启用竖版双变印版，需同时提供 main_texture 和 frame_textures[0]。省略时使用横版。 */
-  lens_lpi?: 75 | null;
+  /** 光栅卡填 75 启用竖版双变至四变印版，正视显示 main_texture。省略时使用横版。 */
+  lens_lpi?: typeof LENTICULAR_CONFIG.lensLpi | null;
   description?: string;
   thumbnail_region?: ThumbnailRegion;
   goodz_material?: string;

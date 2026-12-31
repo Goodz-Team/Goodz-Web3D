@@ -165,7 +165,7 @@ Viewers load on demand via dynamic `import()`. The table shows **10 example cate
 | 🧊 **Acrylic Blocks** | `acrylic_block` | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights | `Glass` + `Sticker` |
 | 🃏 **Collectible Cards** | `card` | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel) | `Card` + `CardBag` |
 | ✨ **UGC Cards** | `ugc-card` | Dynamic front/back artwork & craft masks with lit card shaders & presets | `CardBag` + `Card_Lit` |
-| 🦋 **[Lenticular Cards (光栅)](./src/categories/lenticular-card/README.md)** | `lenticular_card` | Angle-dependent images and reflections along vertical lenses, with a 75 LPI portrait format and a two-image landscape format | `Lenticular` |
+| 🦋 **[Lenticular Cards (光栅)](./src/categories/lenticular-card/README.md)** | `lenticular_card` | Tilt to reveal 2–4 images on a 75 LPI portrait card or 2 images on a landscape card | `Lenticular` |
 | 🛍️ **Foil Packs** | `physical` | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker | `CardBag` |
 
 > Local samples live under `public/assets/demo/`. Use these assets only to demonstrate this repository. See [License & Demo Assets Notice](#license--demo-assets-notice).
@@ -246,7 +246,15 @@ For iframe embedding, deploy `dist/embed.html` and pass query parameters (`cardI
 
 ### Make a lenticular card 光栅
 
-Pass this `cardDetail` to `mountGoodzViewer` in the example above, or paste it into the [Embed SDK Playground](http://localhost:5173/embed-demo.html?preset=demo-apet-75-print) and apply the JSON.
+Choose **2, 3, or 4 images** for a 75 LPI portrait card. Set `lens_lpi` to the number `75`, use `main_texture` for the straight-on view A, and list the other image URLs in `frame_textures` in the order shown below. The renderer derives the image count from `1 + frame_textures.length` and builds one interlaced print for both sides.
+
+| Playground example | `frame_textures` order | Drag right | Drag left | Drag farther either way |
+| --- | --- | --- | --- | --- |
+| [2 images](http://localhost:5173/embed-demo.html?preset=demo-apet-75-print) | `[B]` | B | B | — |
+| [3 images](http://localhost:5173/embed-demo.html?preset=demo-cats-three) | `[B, C]` | B | C | — |
+| [4 images](http://localhost:5173/embed-demo.html?preset=demo-cats-four) | `[B, C, D]` | B | C | D |
+
+Use identical image dimensions, ideally **1270 × 1760 px**, with at most **2048 px** on the longer edge. Pass this two-image `cardDetail` to `mountGoodzViewer` or paste it into the playground and apply the JSON.
 
 ```json
 {
@@ -262,7 +270,7 @@ Pass this `cardDetail` to `mountGoodzViewer` in the example above, or paste it i
 }
 ```
 
-For a new card, choose an `id` and `name` and supply two images of equal dimensions. The front view shows `main_texture`. Tilting left or right reveals `frame_textures[0]`. Set `lens_lpi` to the number `75` for an automatically interlaced portrait print. Both sides show the same two images with the same tilt response. Use **1270 × 1760 px** for best fit, with a maximum of **2048 px** on the longer edge. Omit `lens_lpi` for the [landscape format](./src/categories/lenticular-card/README.md).
+Omit `lens_lpi` for a landscape card, which uses only the first additional image. See the [lenticular card guide](./src/categories/lenticular-card/README.md) for artwork requirements and complete examples.
 
 ---
 

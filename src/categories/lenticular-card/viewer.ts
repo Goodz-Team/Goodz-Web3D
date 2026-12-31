@@ -1,7 +1,7 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { writeDebugLog } from "../../debug/log";
-import { collectImageSourceLimits, ITEM_MAIN_IMAGE_MAX_EDGE } from "../../platform/imageLimits";
+import { collectImageSourceLimits } from "../../platform/imageLimits";
 import { UNITY_PRE_REFLECTION_PROBE_002 } from "../../rendering/reflectionProbe";
 import { createCardBagViewer, type CardBagViewerSpec } from "../../runtime/cardBagViewer";
 import { assertViewerCanvasConnected } from "../../runtime/lifecycle/viewerResourceLifecycle";
@@ -16,6 +16,7 @@ import {
   UGC_CARD_DIRECTIONAL_SHADOW_SOURCES, UGC_CARD_LIGHTS, UGC_CARD_SCENE, UGC_CARD_SHADOWS
 } from "../ugc-card/scene";
 import type { LenticularArtworkItem, LenticularCardItem, LenticularCardSharedAssets } from "./catalog";
+import { LENTICULAR_CONFIG } from "./config";
 import { orientCardLandscape } from "./landscape";
 import { bindLenticularFace, lightNames } from "./materialSystem";
 import { loadLenticularFrames } from "./textures";
@@ -98,7 +99,7 @@ function lenticularStage(
       }] : []
     },
     beforeTuneMeshes({ meshes }) {
-      // 双变印刷卡及其单图预览沿用原模型的竖向构图。
+      // 印刷卡及其单图预览沿用原模型的竖向构图。
       if (artwork && !artwork.portrait) orientCardLandscape(meshes, !artwork.backTextureUrl);
       // 该 GLB 中框与卡背都名为 CardBack，先分离中框，避免背图覆盖它。
       const mid = meshes.find(mesh => mesh.name === "Mod_Card_primitive0");
@@ -121,18 +122,18 @@ function lenticularCardSpec(
   void frames.catch(() => undefined);
   return {
     ...lenticularStage(canvas, item, assets, options, artwork),
-    // 图 B 由 loadLenticularFrames 单独校验，横版可降级为单帧。
+    // 印刷卡所有帧和横版附加帧均由 loadLenticularFrames 单独校验。
     imageTextureLimits: [
-      ...collectImageSourceLimits([artwork?.frontTextureUrl, artwork?.backTextureUrl], ITEM_MAIN_IMAGE_MAX_EDGE),
+      ...collectImageSourceLimits([artwork?.frontTextureUrl, artwork?.backTextureUrl], LENTICULAR_CONFIG.maxImageEdge),
       ...(backAssets ? collectImageSourceLimits(backAssets) : [])
     ],
     async afterTuneMeshes(context) {
       const images = await frames;
       assertViewerCanvasConnected(canvas, signal);
-      if (!images.second && artwork?.secondTextureUrl) {
+      if (images.kind !== "print" && !images.second && artwork?.secondTextureUrl) {
         writeDebugLog("warn", "lenticular.secondFrame.unavailable", { id: item.id });
       }
-      const updateFace = await bindLenticularFace(context, textures.frontNormalTexture, images, item.kind === "print", signal);
+      const updateFace = await bindLenticularFace(context, textures.frontNormalTexture, images, signal);
       if (!backAssets) return { update: (_elapsed, eye) => updateFace(eye) };
       const back = createUnityCardLitBackMaterial({
         scene: context.scene,

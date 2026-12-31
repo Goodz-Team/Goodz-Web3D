@@ -24,13 +24,13 @@ export function createLensSheet(scene: Scene, microNormal: BaseTexture, ink?: Le
   }, {
     attributes: ["position", "normal", "uv", "zone"],
     defines: [
-      ...(ink ? ["#define LENS_PRINT"] : []),
+      ...(ink ? ["#define LENS_PRINT", `#define INK_COUNT ${ink.frameCount}`] : []),
       ...(scene.getEngine().getCaps().standardDerivatives ? ["#define LENS_DERIVATIVES"] : []),
       ...(scene.getEngine().getCaps().textureLOD ? ["#define LENS_LOD"] : [])
     ],
     uniforms: ["world", "worldViewProjection", "eye", "dimensions", "ior", "finish", "lens",
       "outputLinear", "probeInfo", "transparentHost", "lampPosition", "lampPower", "lampRange",
-      "keyDirection", "keyPower", "violetDirection", "violetPower", ...(ink ? ["inkLayout"] : [])],
+      "keyDirection", "keyPower", "violetDirection", "violetPower", ...(ink ? ["inkLayout", "inkCenters"] : [])],
     samplers: ["environment", "microNormal", ...(ink ? ["plate"] : [])]
   });
   shader.backFaceCulling = false;
