@@ -30,8 +30,38 @@ test("75 线纸芯两面正向印刷，翻面后保持上下方向和圆角轮�
   }
 });
 
-test("75 线印刷卡拒绝缺少第二帧的印版", async () => {
-  await assert.rejects(createLensInk(null, { second: null }), /两张尺寸一致/);
+test("75 线印刷卡拒绝单图和超过四帧的印版", async () => {
+  const scene = { getEngine: () => ({ getCaps: () => ({ maxTextureSize: 4096 }) }) };
+  for (const count of [1, 5]) {
+    await assert.rejects(createLensInk(scene, { frames: Array(count) }, 224), /2 至 4 帧/);
+  }
+});
+
+test("同一张印版为正面、背面和纸芯提供一致的帧数与墨条中心", async t => {
+  const previous = globalThis.document;
+  globalThis.document = { createElement: () => createCanvas(1, 1) };
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  t.after(() => {
+    globalThis.document = previous;
+    scene.dispose();
+    engine.dispose();
+  });
+  for (const [count, limit, centers, width] of [
+    [2, 4096, [0.5, 0, 0, 0], 1504],
+    [3, 4096, [0.5, 5/6, 1/6, 0], 2256],
+    [3, 2048, [0.5, 5/6, 1/6, 0], 1128],
+    [4, 4096, [0.5, 0.75, 0.25, 0], 1504],
+    [4, 2048, [0.625, 0.875, 0.375, 0.125], 752]
+  ]) {
+    engine.getCaps().maxTextureSize = limit;
+    const frames = Array.from({ length: count }, () => createCanvas(63, 88));
+    const ink = await createLensInk(scene, { kind: "print", frames }, 224);
+    assert.equal(ink.frameCount, count);
+    assert.deepEqual(ink.centers.asArray(), centers);
+    assert.equal(ink.plate.getSize().width, width);
+    ink.plate.dispose();
+  }
 });
 
 test("75 线双面成品翻转后柱镜方向一致，两面贴合纸芯、共用印版且总厚度不变", async t => {
@@ -51,7 +81,7 @@ test("75 线双面成品翻转后柱镜方向一致，两面贴合纸芯、共�
 
   const face = CreatePlane("face", {}, scene);
   const normal = RawTexture.CreateRGBATexture(new Uint8Array([128, 128, 255, 255]), 1, 1, scene);
-  const frames = { front: createCanvas(127, 176), second: createCanvas(127, 176) };
+  const frames = { kind: "print", frames: Array.from({ length: 4 }, () => createCanvas(127, 176)) };
   const meshes = [face];
   const uploads = t.mock.method(engine, "updateDynamicTexture");
   await createPrintedCard(scene, meshes, face, normal, normal, Vector4.Zero(), frames);
@@ -64,6 +94,8 @@ test("75 线双面成品翻转后柱镜方向一致，两面贴合纸芯、共�
   assert.equal(lens.material, rear.material);
   for (const part of [lens, rear, paper]) {
     assert.equal(part.parent, face);
+    assert.ok(part.material.options.defines.includes("#define INK_COUNT 4"));
+    assert.ok(part.material.options.uniforms.includes("inkCenters"));
     part.computeWorldMatrix(true);
   }
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);

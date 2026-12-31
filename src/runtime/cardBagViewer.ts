@@ -22,6 +22,7 @@ import {
   ENABLE_UNITY_POST_PROCESSING,
   ENABLE_UNITY_REFLECTION_PROBE,
   DISABLE_IOS_HDR_PREFILTER,
+  USE_IOS_WEBKIT_SAFE_MODE,
   IOS_RENDER_SKIP_REASON,
   REFLECTION_PROBE_SKIP_REASON,
   UNITY_SHADOWS
@@ -34,7 +35,9 @@ import {
 import { writeDebugLog } from "../debug/log";
 import { DEBUG_BUILD_ID, getUnityPostDebugOptions } from "../debug/options";
 import { syncEngineBackBufferSize } from "../platform/webgl";
+import { getParallelShaderCompileScope } from "../platform/babylonShaderCompileGuard";
 import { createCardBagEngine } from "./cardBagEngine";
+import { warmupShaderMaterials } from "./shaderWarmup";
 import {
   collectImageSourceLimits,
   validateImageSourceLimits,
@@ -229,6 +232,8 @@ export type CardBagViewerSpec = {
   mobileFramingCentering?: boolean;
   frameWithProjection?: boolean;
   engineAntialias?: boolean;
+  /** 在首帧前并行预热可见材质与 HDR 反射。只用于已验证的独立渲染场景。 */
+  parallelShaderWarmup?: boolean;
   assetRotation?: { x?: number; y?: number; z?: number };
   postProcessing?: CardBagPostProcessingOptions;
   imageTextureLimits?: ImageSourceLimit[];
@@ -318,6 +323,7 @@ export async function createCardBagViewer({
   lights: lightSpecs,
   interaction,
   engineAntialias: requestedEngineAntialias,
+  parallelShaderWarmup,
   postProcessing,
   imageTextureLimits,
   displayRegion,
@@ -445,6 +451,9 @@ export async function createCardBagViewer({
   applyCameraConfig(effectiveCamera);
   camera.inputs.clear();
 
+  const withParallelCompilation = parallelShaderWarmup && !USE_IOS_WEBKIT_SAFE_MODE
+    ? getParallelShaderCompileScope(engine)
+    : undefined;
   const reflectionProbeStartedAt = performance.now();
   writeLoadingTimelineMark("loading.runtime.reflectionProbe.start", loadingTimeline, {
     textureUrl: reflectionProbeConfig.textureUrl
@@ -456,7 +465,7 @@ export async function createCardBagViewer({
     textureUrl: reflectionProbeConfig.textureUrl,
     definition: reflectionProbeConfig.definition,
     prefetchedData: reflectionProbePrefetchedData,
-    deferPrefilter: true,
+    deferPrefilter: withParallelCompilation ? "warmup" : true,
     loadingTimeline
   }).then((reflectionProbe) => {
     writeDebugLog("info", debugEvent(debugPrefix, "unity.reflectionProbe.result"), {
@@ -597,7 +606,7 @@ export async function createCardBagViewer({
 
   if (enableRuntimeUnityPostProcessing) {
     try {
-      applyUnityPostProcessing(scene, camera, engine, {
+      unityPostRuntime = applyUnityPostProcessing(scene, camera, engine, {
         lensDirtScale: UNITY_SCALE.lensDirtScale,
         bloomAlphaMask: postProcessing?.bloomAlphaMask ?? true,
         bloom: postProcessing?.bloom,
@@ -605,13 +614,8 @@ export async function createCardBagViewer({
         msaaSamples: postProcessing?.msaaSamples,
         fxaaEnabled: postProcessing?.fxaaEnabled
       });
-      unityPostRuntime = {
-        active: true,
-        linearOutputActive: true,
-        bloomActive: UNITY_POST.bloom.active
-      };
       writeDebugLog("info", debugEvent(debugPrefix, "unity.postProcessing.apply.done"), {
-        bloom: UNITY_POST.bloom.active,
+        bloom: unityPostRuntime.bloomActive,
         liftGammaGain: UNITY_POST.liftGammaGain.active,
         msaaSamples: postProcessing?.msaaSamples ?? UNITY_POST.msaaSamples,
         fxaaEnabled: Boolean(postProcessing?.fxaaEnabled)
@@ -889,6 +893,15 @@ export async function createCardBagViewer({
 
   const loadedMeshes = await loadCardBagModel();
   assertViewerCanvasConnected(canvas, signal);
+  if (withParallelCompilation) {
+    const startedAt = performance.now();
+    writeLoadingTimelineMark("loading.runtime.shaderWarmup.start", loadingTimeline);
+    await withParallelCompilation(() => warmupShaderMaterials(engine, loadedMeshes, reflectionProbe.warmupPrefilter, signal));
+    assertViewerCanvasConnected(canvas, signal);
+    writeLoadingTimelineMark("loading.runtime.shaderWarmup.done", loadingTimeline, {
+      durationMs: loadingDurationSince(startedAt)
+    });
+  }
   const framingMeshes = loadedMeshes.filter(framingMeshFilter ?? (() => true));
   const shadowMeshes = lightSpecs.shadow.meshSource === "scene" ? scene.meshes : loadedMeshes;
   const shadowMeshesStartedAt = performance.now();

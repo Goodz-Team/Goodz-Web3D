@@ -1,6 +1,7 @@
 import { APET_CLEAR, APET_SIZE } from "../apet/profile";
+import { LENTICULAR_CONFIG } from "../config";
 
-const lpi = 75;
+const lpi = LENTICULAR_CONFIG.lensLpi;
 const pitch = 25.4 / lpi;
 // 近轴平行光在平背附近聚焦的初值，单位 mm。实际曲率仍待实物测量。
 const { thickness, ior } = APET_CLEAR;

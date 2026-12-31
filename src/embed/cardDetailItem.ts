@@ -2,6 +2,7 @@ import { BLOCK_CATEGORY } from "../categories/acrylic-block/catalog";
 import type { ClearCardMetalPreset } from "../categories/clear-card/types";
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
+import { LENTICULAR_CONFIG, normalizePrintFrameUrls } from "../categories/lenticular-card/config";
 import {
   UGC_CARD_FRONT_CARD_LIT_MATERIALS,
   UGC_CARD_FRONT_MATERIALS
@@ -41,7 +42,7 @@ export function selectFrontTexture(detail: CardDetailResult, preview: boolean): 
     throw new Error("Goodz preview detail has no SAMPLE front texture");
   }
   const card = { ...detail.card, main_texture: sample, base_img_ui: sample };
-  // 只有第一帧有水印预览图。不要让原始第二帧进入预览缓存或纹理加载流程。
+  // 只有第一帧有水印预览图。不要让原始附加帧进入预览缓存或纹理加载流程。
   if (card.type.toLowerCase() === "lenticular_card") delete card.frame_textures;
   return { ...detail, card, [samplePreview]: true };
 }
@@ -226,23 +227,18 @@ export function buildItemFromCardDetail(
       } as GoodzItem;
 
     case "lenticular_card": {
-      const second = Array.isArray(card.frame_textures) ? card.frame_textures[0] : undefined;
-      const secondTextureUrl = typeof second === "string" ? second.trim() : "";
-      if (card.lens_lpi === 75) {
-        const frontTextureUrl = typeof card.main_texture === "string" ? card.main_texture.trim() : "";
-        // 预览沿用竖版构图和默认卡背，水印单图不参与双变制版。
-        if (result[samplePreview]) return { ...base, portrait: true, frontTextureUrl };
-        if (!frontTextureUrl || !secondTextureUrl) {
-          throw new Error("75 线双变光栅卡需要 main_texture 和 frame_textures[0]");
-        }
+      const extra = Array.isArray(card.frame_textures) ? card.frame_textures : [];
+      if (card.lens_lpi === LENTICULAR_CONFIG.lensLpi) {
+        // 预览沿用竖版构图和默认卡背，水印单图不参与制版。
+        if (result[samplePreview]) return { ...base, portrait: true, frontTextureUrl: card.main_texture.trim() };
         return {
           ...base,
           kind: "print",
           lensLpi: card.lens_lpi,
-          frontTextureUrl,
-          secondTextureUrl
+          frameTextureUrls: normalizePrintFrameUrls([card.main_texture, ...extra])
         };
       }
+      const secondTextureUrl = typeof extra[0] === "string" ? extra[0].trim() : "";
       return {
         ...base,
         frontTextureUrl: card.main_texture,

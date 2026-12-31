@@ -32,6 +32,7 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
   let activeViewerRouteKey: string | null = null;
   let disposeBacklightToggle: (() => void) | null = null;
   let viewerRequestId = 0;
+  let pendingLenticular: AbortController | undefined;
   let viewerCreationQueue: Promise<void> = Promise.resolve();
 
   function cleanupBacklightToggle() {
@@ -40,6 +41,8 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
   }
 
   function disposeActiveViewer() {
+    pendingLenticular?.abort();
+    pendingLenticular = undefined;
     cleanupBacklightToggle();
     disposeLenticularCanvas?.();
     disposeLenticularCanvas = null;
@@ -124,11 +127,14 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
       }
 
       const createStartedAt = performance.now();
+      const controller = category.id === "lenticular_card" ? new AbortController() : undefined;
+      pendingLenticular = controller;
       try {
         writeLoadingTimelineMark("loading.app.viewerCreate.start", loadingTimeline);
         const runtime = await createGoodzViewer(canvas, category, item, {
           loadingTimeline,
           ...(category.id === "lenticular_card" && {
+            signal: controller?.signal,
             transparentBackground: true,
             displayRegion: lenticularRegion(canvas, item)
           })
@@ -171,6 +177,8 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
           itemId: item.id,
           error
         });
+      } finally {
+        if (pendingLenticular === controller) pendingLenticular = undefined;
       }
     };
 

@@ -24,6 +24,6 @@
 - `physical/pack/`：实物吧唧包，复用 `CardBag.shader` 端口。
 - `ugc-badge/`：UGC 吧唧，按材质名切换正面镀膜/镭射效果。
 - `ugc-card/`：UGC 卡牌，支持 CardBag 与 Card_Lit 正背面材质。
-- [`lenticular-card/`](./lenticular-card/README.md) 实现双图光栅卡，品类 ID 为 `lenticular_card`。左右转动时，两幅图在同一面交错切换。
+- [`lenticular-card/`](./lenticular-card/README.md) 实现光栅卡，品类 ID 为 `lenticular_card`。75 线竖版根据主图和附加图的总数自动生成双变、三变或四变印版，正反两面共用。横版支持双图。
 
 新增品类时先补 catalog、场景参数、材质 preset、资源映射和 viewer spec，通过本目录注册表接入，不要在 `app/` 或 `main.ts` 中硬编码品类分支。

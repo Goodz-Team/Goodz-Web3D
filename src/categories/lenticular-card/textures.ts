@@ -1,28 +1,66 @@
-import { ITEM_MAIN_IMAGE_MAX_EDGE, loadImageElementWithLimit, waitForImages } from "../../platform/imageLimits";
-import type { LenticularCardItem } from "./catalog";
+import { isImageDimensionLimitError, loadImageElementWithLimit, waitForImages } from "../../platform/imageLimits";
+import type { LenticularArtworkItem, LenticularPrintItem } from "./catalog";
+import { frameField, LENTICULAR_CONFIG, normalizePrintFrameUrls, type PrintFrames } from "./config";
+
+export type LoadedPrintFrames = {
+  kind: "print";
+  frames: PrintFrames<HTMLImageElement>;
+  artworkCenterY?: number;
+};
+
+const { maxImageEdge, lensLpi, requireSameDimensions } = LENTICULAR_CONFIG;
+
+function sameSize(a: HTMLImageElement, b: HTMLImageElement) {
+  return (a.naturalWidth || a.width) === (b.naturalWidth || b.width)
+    && (a.naturalHeight || a.height) === (b.naturalHeight || b.height);
+}
+
+async function loadPrintFrame(url: string, i: number) {
+  const label = `光栅卡第 ${i + 1} 帧（${frameField(i)}）`;
+  try {
+    return await loadImageElementWithLimit({ url, label, maxEdge: maxImageEdge });
+  } catch (error) {
+    if (isImageDimensionLimitError(error) || (error instanceof Error && error.name === "AbortError")) throw error;
+    throw new Error(`${label}加载失败 ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+type PrintSources = Pick<LenticularPrintItem, "kind" | "frameTextureUrls" | "artworkCenterY">;
+type ArtworkSources = Pick<LenticularArtworkItem, "kind" | "frontTextureUrl" | "secondTextureUrl" | "artworkCenterY">;
+
+async function loadPrintFrames(item: PrintSources, signal?: AbortSignal): Promise<LoadedPrintFrames> {
+  const urls = normalizePrintFrameUrls(item.frameTextureUrls);
+  const frames = await waitForImages(Promise.all(urls.map(loadPrintFrame)), signal);
+  signal?.throwIfAborted();
+  for (let i = 1; i < frames.length; i++) {
+    if (requireSameDimensions && !sameSize(frames[0], frames[i])) {
+      throw new Error(`${lensLpi} 线光栅卡 ${frameField(i)} 必须与 main_texture 尺寸一致`);
+    }
+  }
+  return { kind: "print", frames: frames as PrintFrames<HTMLImageElement>, artworkCenterY: item.artworkCenterY };
+}
 
 export async function loadLenticularFrames(
-  item: Pick<LenticularCardItem, "kind" | "frontTextureUrl" | "secondTextureUrl" | "artworkCenterY">,
+  item: PrintSources | ArtworkSources,
   signal?: AbortSignal
 ) {
   signal?.throwIfAborted();
+  if (item.kind === "print") return loadPrintFrames(item, signal);
   if (!item.frontTextureUrl?.trim()) throw new Error("光栅卡缺少正面主图");
-  const requiresSecond = item.kind === "print";
-  if (requiresSecond && !item.secondTextureUrl?.trim()) throw new Error("75 线双变底图缺少第二帧");
 
   const images = Promise.all([
     loadImageElementWithLimit({
       url: item.frontTextureUrl,
       label: "光栅卡正面主图",
-      maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE
+      maxEdge: maxImageEdge
     }),
     item.secondTextureUrl
       ? loadImageElementWithLimit({
           url: item.secondTextureUrl,
           label: "光栅卡第二帧",
-          maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE
+          maxEdge: maxImageEdge
         }).catch((error: unknown) => {
-          if (requiresSecond || (error instanceof Error && error.name === "AbortError")) throw error;
+          if (error instanceof Error && error.name === "AbortError") throw error;
           return null;
         })
       : null
@@ -30,10 +68,9 @@ export async function loadLenticularFrames(
   const [front, second] = await waitForImages(images, signal);
   signal?.throwIfAborted();
 
-  // 两帧共用同一套 UV。印版要求尺寸一致，横版可回退为单帧。
-  const sameSize = second
-    && (front.naturalWidth || front.width) === (second.naturalWidth || second.width)
-    && (front.naturalHeight || front.height) === (second.naturalHeight || second.height);
-  if (requiresSecond && !sameSize) throw new Error("75 线双变底图需要两张尺寸一致的原图");
-  return { front, second: sameSize ? second : null, artworkCenterY: item.artworkCenterY };
+  // 横版两帧共用同一套 UV，尺寸不一致时回退为单帧。
+  return {
+    kind: "lenticular" as const, front, second: second && sameSize(front, second) ? second : null,
+    artworkCenterY: item.artworkCenterY
+  };
 }
