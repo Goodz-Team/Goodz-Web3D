@@ -87,12 +87,12 @@ function createStudio({ scene, meshes, reflectionProbe }: ViewerContext, grainTe
 
 export async function bindLenticularFace(
   context: ViewerContext, grainTextureUrl: string, frames: Awaited<ReturnType<typeof loadLenticularFrames>>,
-  printed: boolean, signal?: AbortSignal
+  signal?: AbortSignal
 ) {
   const { scene, meshes, postProcessing, shadows } = context;
   const { face, grainNormal, environment, probeParams, key, violet, softbox, keyColor, violetColor,
     softboxColor, syncLights, sheetLights } = createStudio(context, grainTextureUrl);
-  if (printed) {
+  if (frames.kind === "print") {
     const update = await createPrintedCard(scene, meshes, face, grainNormal, environment, probeParams, frames, signal);
     return (eye: Vector3) => update(eye, unityPostOutputLinear(postProcessing), sheetLights());
   }

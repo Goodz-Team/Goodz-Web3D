@@ -1,27 +1,37 @@
 import { artworkWindow } from "./artwork";
+import { assertPrintFrameCount, PRINT_LAYOUTS, type PrintFrameCount } from "./config";
 import { PRINT_75 } from "./lenticular-lens/profile";
 
-// 每周期中央 1/2 印 A，左右各 1/4 印 B。
-const PIXELS_PER_PERIOD = 8;
 type Artwork = HTMLImageElement | HTMLCanvasElement;
+
+/** 按 A、B、C、D 给出墨条中心在周期内的位置。制版与光线采样共用。 */
+export function frameLayout(frameCount: PrintFrameCount, columnsPerPeriod: number) {
+  const spec = PRINT_LAYOUTS[frameCount];
+  if (!spec?.columnTiers.includes(columnsPerPeriod)) throw new RangeError("无效的光栅印版分区");
+  // 正视 A 的左边界须落在整列。四列四变时所有墨条右移半列，采样同步补偿。
+  const start = spec.centers[0] * columnsPerPeriod - columnsPerPeriod / frameCount / 2;
+  const shift = (Math.ceil(start) - start) / columnsPerPeriod;
+  return { centers: spec.centers.map(center => center + shift), shift };
+}
 
 /**
  * 正视时由柱顶向纸面追迹主光线。离轴柱顶的落点向外偏移，按近轴折射角
  * 将印版节距放大 1 + t / (n * D)，D 是眼睛到柱顶的距离。只在制版时计算一次。
  * 传入 Infinity 可得到平行光下的标称 75 LPI 印版。
  */
-export function lensPlateLayout(maxTextureSize: number, eyeToPaperMm: number) {
+export function lensPlateLayout(maxTextureSize: number, eyeToPaperMm: number, frameCount: PrintFrameCount) {
+  assertPrintFrameCount(frameCount);
   const { width, height, thickness, ior } = PRINT_75;
   if (!(eyeToPaperMm > thickness)) throw new RangeError("观察距离必须大于片材厚度");
   const pitch = PRINT_75.pitch * (1 + thickness / (ior * (eyeToPaperMm - thickness)));
   const periods = 2 * Math.ceil(width / (2 * pitch));
   const longEdge = Math.max(periods, height / pitch);
-  const columnsPerPeriod = maxTextureSize >= Math.ceil(longEdge * PIXELS_PER_PERIOD) ? PIXELS_PER_PERIOD : 4;
-  if (!(maxTextureSize >= Math.ceil(longEdge * columnsPerPeriod))) {
-    throw new RangeError("纹理尺寸上限不足以容纳 75 线双变印版");
-  }
+  const tiers = PRINT_LAYOUTS[frameCount].columnTiers;
+  const columnsPerPeriod = tiers.find(columns => maxTextureSize >= Math.ceil(longEdge * columns));
+  if (!columnsPerPeriod) throw new RangeError(`纹理尺寸上限不足以容纳 ${PRINT_75.lpi} 线 ${frameCount} 帧印版`);
   return {
-    periods, columnsPerPeriod, pitch,
+    frameCount, periods, columnsPerPeriod, pitch,
+    centers: frameLayout(frameCount, columnsPerPeriod).centers,
     width: periods * columnsPerPeriod,
     height: Math.ceil(height / pitch * columnsPerPeriod)
   };
@@ -29,28 +39,53 @@ export function lensPlateLayout(maxTextureSize: number, eyeToPaperMm: number) {
 
 /** 原画铺满含裁边的整个印版，按物理节距取景。 */
 export async function createLensPlate(
-  a: Artwork, b: Artwork, layout: ReturnType<typeof lensPlateLayout>, centerY?: number, signal?: AbortSignal
+  frames: readonly Artwork[], layout: ReturnType<typeof lensPlateLayout>, centerY?: number, signal?: AbortSignal
 ) {
   signal?.throwIfAborted();
-  const first = await prepareFrame(a, layout.periods, signal);
-  const second = await prepareFrame(b, layout.periods, signal);
-  signal?.throwIfAborted();
-  return drawPlate(first, second, layout, layout.width / layout.height, centerY);
-}
+  const { frameCount, columnsPerPeriod, periods, width, height, centers } = layout;
+  if (frames.length !== frameCount) throw new RangeError("原图数量与光栅印版帧数不一致");
+  const bandWidth = columnsPerPeriod / frameCount;
+  const plate = document.createElement("canvas");
+  plate.width = width;
+  plate.height = height;
+  const ctx = plate.getContext("2d");
+  if (!ctx) throw new Error("无法创建光栅印版画布");
 
-// 保持原画和边框的竖向构图。
-async function prepareFrame(image: Artwork, periods: number, signal?: AbortSignal) {
-  const startedAt = performance.now();
-  const w = "naturalWidth" in image ? image.naturalWidth : image.width;
-  const h = "naturalHeight" in image ? image.naturalHeight : image.height;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("无法创建印版画布");
-  ctx.drawImage(image, 0, 0);
-  await filterFrameLines(ctx, periods, startedAt, signal);
-  return canvas;
+  // 原图已校验为等大。逐帧复用滤波画布，避免同时保留四张全尺寸副本。
+  const source = frames[0];
+  const work = document.createElement("canvas");
+  const w = "naturalWidth" in source ? source.naturalWidth : source.width;
+  const h = "naturalHeight" in source ? source.naturalHeight : source.height;
+  work.width = w;
+  work.height = h;
+  const crop = artworkWindow(w, h, width / height, centerY);
+  try {
+    const filter = work.getContext("2d", { willReadFrequently: true });
+    if (!filter) throw new Error("无法创建印版画布");
+    for (const [index, image] of frames.entries()) {
+      const startedAt = performance.now();
+      filter.clearRect(0, 0, w, h);
+      filter.drawImage(image, 0, 0);
+      await filterFrameLines(filter, periods, startedAt, signal);
+      signal?.throwIfAborted();
+
+      // 只裁剪写入区，整幅图等比缩放。跨周期的墨条从负列开始，画布两端各留半条。
+      const start = Math.round(centers[index] * columnsPerPeriod - bandWidth / 2);
+      ctx.save();
+      ctx.beginPath();
+      for (let x = start; x < width; x += columnsPerPeriod) ctx.rect(x, 0, bandWidth, height);
+      ctx.clip();
+      ctx.drawImage(work, crop.x * w, crop.y * h, crop.width * w, crop.height * h, 0, 0, width, height);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    return plate;
+  } catch (error) {
+    plate.width = 0;
+    throw error;
+  } finally {
+    work.width = 0;
+  }
 }
 
 // 柱镜下水平方向只有 periods 个采样点。交错前分帧处理，避免整根细金线落在未采到的列。
@@ -98,37 +133,4 @@ async function filterFrameLines(ctx: CanvasRenderingContext2D, periods: number, 
     }
   }
   ctx.putImageData(pixels, 0, 0);
-}
-
-/** 按统一的取景区域和整数像素边界绘制两帧，半透明墨条保留原始透明度。 */
-function drawPlate(
-  a: Artwork, b: Artwork,
-  { width, height, columnsPerPeriod }: { width: number; height: number; columnsPerPeriod: number },
-  aspect: number, centerY?: number
-): HTMLCanvasElement {
-  const plate = document.createElement("canvas");
-  plate.width = width;
-  plate.height = height;
-  const ctx = plate.getContext("2d");
-  if (!ctx) throw new Error("无法创建光栅印版画布");
-
-  // 两次都先等比取景，整数边界仅裁剪写入区域，避免逐条缩放串色。
-  const draw = (image: Artwork) => {
-    const w = "naturalWidth" in image ? image.naturalWidth : image.width;
-    const h = "naturalHeight" in image ? image.naturalHeight : image.height;
-    const crop = artworkWindow(w, h, aspect, centerY);
-    ctx.drawImage(image, crop.x * w, crop.y * h, crop.width * w, crop.height * h, 0, 0, width, height);
-  };
-  draw(b);
-  ctx.save();
-  ctx.beginPath();
-  for (let x = columnsPerPeriod / 4; x < width; x += columnsPerPeriod) {
-    ctx.rect(x, 0, columnsPerPeriod / 2, height);
-  }
-  ctx.clip();
-  ctx.clearRect(0, 0, width, height);
-  draw(a);
-  ctx.restore();
-  ctx.beginPath();
-  return plate;
 }

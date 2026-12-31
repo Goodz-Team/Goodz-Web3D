@@ -1,6 +1,7 @@
 import { assetUrl } from "../assetUrl";
 import type { CatalogCategory, CatalogItemBase } from "../types";
 import { UGC_CARD_CATEGORY, type UgcCardSharedAssets } from "../ugc-card/catalog";
+import { LENTICULAR_CONFIG, type PrintFrames } from "./config";
 
 export type LenticularArtworkItem = CatalogItemBase & {
   kind?: "lenticular";
@@ -13,10 +14,12 @@ export type LenticularArtworkItem = CatalogItemBase & {
   artworkCenterY?: number;
 };
 
-export type LenticularPrintItem = Omit<LenticularArtworkItem, "kind" | "backTextureUrl" | "portrait"> & {
+export type LenticularPrintItem = CatalogItemBase & {
   kind: "print";
-  lensLpi: 75;
-  secondTextureUrl: string;
+  lensLpi: typeof LENTICULAR_CONFIG.lensLpi;
+  /** 正视 A、右拖 B、左拖 C、外侧 D。双变时左右共用 B。 */
+  frameTextureUrls: PrintFrames<string>;
+  artworkCenterY?: number;
 };
 
 export type LenticularCardItem = LenticularArtworkItem | LenticularPrintItem;
@@ -33,24 +36,42 @@ export const LENTICULAR_CARD_CATEGORY: LenticularCardCategory = {
   sharedAssets: UGC_CARD_CATEGORY.sharedAssets,
   items: [
     {
+      id: "demo-cats-four",
+      kind: "print",
+      lensLpi: LENTICULAR_CONFIG.lensLpi,
+      name: "四只猫 · 四变",
+      code: "DEMO-LC08",
+      thumbnailUrl: assetUrl("assets/demo/card/cats/orange.webp"),
+      frameTextureUrls: [
+        assetUrl("assets/demo/card/cats/orange.webp"),
+        assetUrl("assets/demo/card/cats/gray.webp"),
+        assetUrl("assets/demo/card/cats/white.webp"),
+        assetUrl("assets/demo/card/cats/tuxedo.webp")
+      ]
+    },
+    {
       id: "demo-tidal-reverie",
       kind: "print",
-      lensLpi: 75,
+      lensLpi: LENTICULAR_CONFIG.lensLpi,
       name: "鲸跃日夜",
       code: "DEMO-LC07",
       thumbnailUrl: assetUrl("assets/demo/card/lenticular/tidal-reverie.webp"),
-      frontTextureUrl: assetUrl("assets/demo/card/tidal-reverie/moonrise.webp"),
-      secondTextureUrl: assetUrl("assets/demo/card/tidal-reverie/sunset.webp")
+      frameTextureUrls: [
+        assetUrl("assets/demo/card/tidal-reverie/moonrise.webp"),
+        assetUrl("assets/demo/card/tidal-reverie/sunset.webp")
+      ]
     },
     {
       id: "demo-apet-75-print",
       kind: "print",
-      lensLpi: 75,
+      lensLpi: LENTICULAR_CONFIG.lensLpi,
       name: "75线双变光栅卡",
       code: "DEMO-LC06",
       thumbnailUrl: assetUrl("assets/demo/card/apet/print-75.webp"),
-      frontTextureUrl: assetUrl("assets/demo/card/moonwing/flight.webp"),
-      secondTextureUrl: assetUrl("assets/demo/card/moonwing/rest.webp")
+      frameTextureUrls: [
+        assetUrl("assets/demo/card/moonwing/flight.webp"),
+        assetUrl("assets/demo/card/moonwing/rest.webp")
+      ]
     }
   ]
 };

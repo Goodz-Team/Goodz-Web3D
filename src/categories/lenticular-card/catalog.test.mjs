@@ -1,22 +1,32 @@
 import assert from "node:assert/strict";
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 import { getCategoryDisplayName, getItemDisplayName } from "../../app/ui/copy.ts";
 import { buildItemFromCardDetail, mapCardTypeToCategoryId } from "../../embed/cardDetailItem.ts";
 import { assetUrl, resolveViewerAssetUrls } from "../assetUrl.ts";
+import { LENTICULAR_CONFIG } from "./config.ts";
 
 globalThis.window = { location: { search: "" } };
 const { getCategory, getCategoryItem, LOCAL_DEMO_CATEGORIES } = await import("../catalog.ts");
 
-test("光栅目录保留两张 75 线成品，排除已下架的样片和横版测试卡", () => {
+test("光栅目录保留 75 线成品，排除已下架的样片和横版测试卡", () => {
   const { items } = getCategory("lenticular_card");
   const ids = new Set(items.map(item => item.id));
   assert.equal(ids.size, items.length);
   assert.ok(ids.has("demo-tidal-reverie"));
   assert.ok(ids.has("demo-apet-75-print"));
+  assert.ok(ids.has("demo-cats-four"));
   for (const id of ["demo-apet", "demo-apet-75", "demo-starcat", "demo-portraits", "demo-lenticular"]) {
     assert.ok(!ids.has(id), id);
   }
+});
+
+test("四只猫四变卡从正视到右侧、左侧、外侧使用对应猫图", () => {
+  const item = getCategoryItem(getCategory("lenticular_card"), "demo-cats-four");
+  assert.equal(item.lensLpi, 75);
+  assert.equal(item.thumbnailUrl, item.frameTextureUrls[0]);
+  assert.deepEqual(item.frameTextureUrls, ["orange", "gray", "white", "tuxedo"].map(name =>
+    `/assets/demo/card/cats/${name}.webp`));
 });
 
 test("75 线双变光栅卡使用展翅和收翅两帧原画", () => {
@@ -28,12 +38,11 @@ test("75 线双变光栅卡使用展翅和收翅两帧原画", () => {
   assert.equal(getItemDisplayName(item, "zh"), "75线双变光栅卡");
   assert.equal(getItemDisplayName(item, "en"), "75 LPI Flip Card");
   assert.equal(item.thumbnailUrl, "/assets/demo/card/apet/print-75.webp");
-  assert.equal(item.frontTextureUrl, "/assets/demo/card/moonwing/flight.webp");
-  assert.equal(item.secondTextureUrl, "/assets/demo/card/moonwing/rest.webp");
+  assert.deepEqual(item.frameTextureUrls, ["/assets/demo/card/moonwing/flight.webp", "/assets/demo/card/moonwing/rest.webp"]);
   assert.equal(item.backTextureUrl, undefined);
 });
 
-test("光栅卡目录、两张正图、缩略图和共享模型均可用", async () => {
+test("光栅卡目录、各帧正图、缩略图和共享模型均可用", async () => {
   const category = getCategory("lenticular_card");
   assert.ok(LOCAL_DEMO_CATEGORIES.includes(category));
   assert.equal(getCategoryDisplayName(category, "zh"), "光栅卡");
@@ -41,14 +50,32 @@ test("光栅卡目录、两张正图、缩略图和共享模型均可用", async
   const paths = [category.sharedAssets.models.cardModelUrl];
   for (const item of category.items) {
     assert.equal(getCategoryItem(category, item.id), item);
-    assert.notEqual(item.kind, "apet");
-    assert.ok(item.frontTextureUrl && item.secondTextureUrl);
-    assert.notEqual(item.frontTextureUrl, item.secondTextureUrl);
-    paths.push(item.frontTextureUrl, item.secondTextureUrl, item.thumbnailUrl);
+    assert.equal(item.kind, "print");
+    assert.equal(item.lensLpi, LENTICULAR_CONFIG.lensLpi);
+    assert.ok(LENTICULAR_CONFIG.supportedFrameCounts.includes(item.frameTextureUrls.length));
+    assert.equal(new Set(item.frameTextureUrls).size, item.frameTextureUrls.length);
+    paths.push(...item.frameTextureUrls, item.thumbnailUrl);
   }
   for (const path of paths) {
     await access(new URL(`../../../public${path}`, import.meta.url));
   }
+});
+
+test("制作文档的完整 JSON 逐一覆盖所有变数，SDK 按图片数量解析且素材可用", async () => {
+  const readme = await readFile(new URL("./README.md", import.meta.url), "utf8");
+  const counts = new Set();
+  for (const [, json] of readme.matchAll(/```json\s+([\s\S]*?)```/g)) {
+    const detail = JSON.parse(json);
+    if (detail.card?.type !== "lenticular_card" || detail.card.lens_lpi == null) continue;
+    const item = buildItemFromCardDetail(mapCardTypeToCategoryId(detail.card), detail);
+    assert.equal(item.kind, "print");
+    assert.deepEqual(item.frameTextureUrls, [detail.card.main_texture, ...detail.card.frame_textures]);
+    counts.add(item.frameTextureUrls.length);
+    for (const url of [item.thumbnailUrl, ...item.frameTextureUrls]) {
+      await access(new URL(`../../../public/${url}`, import.meta.url));
+    }
+  }
+  assert.deepEqual(counts, new Set(LENTICULAR_CONFIG.supportedFrameCounts));
 });
 
 const card = {
@@ -77,7 +104,17 @@ test("嵌入数据与本地 APET 样片或底图的 ID 相同时仍按双图光�
   }
 });
 
-test("嵌入光栅卡分开映射两帧与卡背，只读取第一张附加帧", () => {
+test("75 线光栅卡逐帧解析资源目录和版本，保留外部地址及原图次序", () => {
+  const item = buildItemFromCardDetail("lenticular_card", {
+    card: { ...card, lens_lpi: 75, frame_textures: [" ./assets/b.webp ", "/assets/c.webp", "https://example.com/d.webp"] }
+  });
+  const resolved = resolveViewerAssetUrls(item, path => assetUrl(path, { baseUrl: "/demo", version: "123" }));
+  assert.deepEqual(resolved.frameTextureUrls, [
+    "/demo/assets/front.webp?v=123", "/demo/assets/b.webp?v=123", "/demo/assets/c.webp?v=123", "https://example.com/d.webp"
+  ]);
+});
+
+test("嵌入横版光栅卡分开映射两帧与卡背，只读取第一张附加帧", () => {
   const categoryId = mapCardTypeToCategoryId(card);
   assert.equal(categoryId, "lenticular_card");
   const item = buildItemFromCardDetail(categoryId, {

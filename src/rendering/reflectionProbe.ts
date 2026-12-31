@@ -6,6 +6,9 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ReadExrDataAsync } from "@babylonjs/core/Materials/Textures/Loaders/exrTextureLoader";
 import { HDRFiltering } from "@babylonjs/core/Materials/Textures/Filtering/hdrFiltering";
+import type { Effect } from "@babylonjs/core/Materials/effect";
+import type { EffectRenderer, EffectWrapper } from "@babylonjs/core/Materials/effectRenderer";
+import type { Observer } from "@babylonjs/core/Misc/observable";
 import { assetUrl } from "../categories/assetUrl";
 import {
   loadingDurationSince,
@@ -132,6 +135,8 @@ export type UnityReflectionProbeRuntime = {
   enabled: boolean;
   texture: RawCubeTexture | null;
   prefilterMode: "none" | "hdr-filtering" | "generated-mips";
+  /** 仅在显式指定预热阶段执行时返回，由查看器在首帧前启动并等待。 */
+  warmupPrefilter?: (register?: (effect: Effect) => void) => Promise<void>;
   intensity: number;
   specularScale: number;
   specularMipScale: number;
@@ -148,6 +153,7 @@ export type UnityReflectionProbeRuntime = {
 type UnityReflectionProbeTexture = {
   texture: RawCubeTexture;
   prefilterMode: UnityReflectionProbeRuntime["prefilterMode"];
+  warmupPrefilter?: UnityReflectionProbeRuntime["warmupPrefilter"];
 };
 
 function createUnityRawReflectionCube(
@@ -266,7 +272,46 @@ function prefilterCube(scene: Scene, texture: RawCubeTexture, quality: number) {
   return new HDRFiltering(scene.getEngine(), { quality, hdrScale: 1 }).prefilter(texture);
 }
 
-function restoreReflectionProbe(scene: Scene, { texture, prefilterMode }: UnityReflectionProbeTexture, quality: number) {
+async function warmupReflectionCube(
+  scene: Scene, texture: RawCubeTexture, quality: number, register?: (effect: Effect) => void
+) {
+  // Babylon 的异步初始化不会把着色器模块下载失败传给 prefilter()。
+  await Promise.all([
+    import("@babylonjs/core/Shaders/hdrFiltering.vertex.js"),
+    import("@babylonjs/core/Shaders/hdrFiltering.fragment.js")
+  ]);
+  if (scene.isDisposed || !texture.getInternalTexture()) return;
+
+  const filter = new HDRFiltering(scene.getEngine(), { quality, hdrScale: 1 });
+  const work = filter.prefilter(texture);
+  // Babylon 9.6 在第一个 await 前创建这两个资源，只有成功时才释放。
+  // whenCompiledAsync() 对编译失败不作响应，须监听这一次滤波的 Effect。
+  const { _effectWrapper: wrapper, _effectRenderer: renderer } = filter as unknown as {
+    _effectWrapper?: EffectWrapper;
+    _effectRenderer?: EffectRenderer;
+  };
+  const effect = wrapper?.effect;
+  let observer: Observer<Effect> | undefined;
+  try {
+    // 创建 Effect 本身也可能失败，此时只分配了 renderer。
+    if (!effect) return await work;
+    register?.(effect);
+    const failed = new Promise<never>((_, reject) => {
+      observer = effect.onErrorObservable.add(() => reject(new Error(effect.getCompilationError())));
+    });
+    await Promise.race([work, failed]);
+  } catch (error) {
+    renderer?.dispose();
+    // Wrapper 同步移除失败的 Effect，否则 areAllEffectsReady() 会一直返回 false。
+    wrapper?.dispose();
+    throw error;
+  } finally {
+    if (observer) effect?.onErrorObservable.remove(observer);
+  }
+}
+
+function restoreReflectionProbe(scene: Scene, probe: UnityReflectionProbeTexture, quality: number) {
+  const { texture } = probe;
   const engine = scene.getEngine();
   const lost = engine.onContextLostObservable.add(() => {
     const cube = texture.getInternalTexture();
@@ -278,7 +323,7 @@ function restoreReflectionProbe(scene: Scene, { texture, prefilterMode }: UnityR
     if (!cache.includes(cube)) cache.push(cube);
   });
   const restored = engine.onContextRestoredObservable.add(() => {
-    if (prefilterMode !== "hdr-filtering") return;
+    if (probe.prefilterMode !== "hdr-filtering") return;
     // 只从原始六面恢复会丢失按粗糙度生成的各级反射。失败时仍可使用普通 mip。
     void prefilterCube(scene, texture, quality).catch(error => {
       writeDebugLog("warn", "unity.reflectionProbe.prefilterFallback", error);
@@ -298,7 +343,7 @@ async function loadUnityReflectionProbeCube(
   definition: UnityReflectionProbeDefinition,
   loadingTimeline?: LoadingTimelineContext,
   prefetchedData?: Promise<UnityReflectionProbePrefetchedData>,
-  deferPrefilter?: boolean
+  deferPrefilter?: boolean | "warmup"
 ): Promise<UnityReflectionProbeTexture> {
   const { preparedCube, faceSize } = await (
     prefetchedData ?? prefetchUnityReflectionProbeData(textureUrl, definition, loadingTimeline)
@@ -335,27 +380,33 @@ async function loadUnityReflectionProbeCube(
   if (deferPrefilter) {
     // 延迟预滤波:先把未滤波的纹理交给材质(它就是 generated-mips 等价物),
     // HDR 预滤波在后台完成后原地升级,不再阻塞材质系统创建。
-    void (async () => {
+    const probe: UnityReflectionProbeTexture = { texture, prefilterMode: "hdr-filtering" };
+    const prefilter = async (register?: (effect: Effect) => void) => {
       const prefilterStartedAt = performance.now();
       writeLoadingTimelineMark("loading.reflectionProbe.prefilter.start", loadingTimeline, {
         quality: definition.specularFilteringQuality,
         deferred: true
       });
       try {
-        await prefilterCube(scene, texture, definition.specularFilteringQuality);
+        if (deferPrefilter === "warmup") {
+          await warmupReflectionCube(scene, texture, definition.specularFilteringQuality, register);
+        } else {
+          await prefilterCube(scene, texture, definition.specularFilteringQuality);
+        }
         writeLoadingTimelineMark("loading.reflectionProbe.prefilter.done", loadingTimeline, {
           durationMs: loadingDurationSince(prefilterStartedAt),
           deferred: true
         });
       } catch (error) {
+        probe.prefilterMode = "generated-mips";
         writeLoadingTimelineMark("loading.reflectionProbe.prefilter.error", loadingTimeline);
         writeDebugLog("warn", "unity.reflectionProbe.prefilterFallback", error);
       }
-    })();
-    return {
-      texture,
-      prefilterMode: "hdr-filtering"
     };
+    // 启用并行预热时，同一批提交滤波与卡面程序，避免在制版前同步等待 HDR 链接。
+    if (deferPrefilter === "warmup") probe.warmupPrefilter = prefilter;
+    else void prefilter();
+    return probe;
   }
 
   try {
@@ -422,8 +473,8 @@ export async function createUnityReflectionProbe(
     loadingTimeline?: LoadingTimelineContext;
     /** 由调用方提前发起的 fetch/解码/拆分(和引擎初始化并行) */
     prefetchedData?: Promise<UnityReflectionProbePrefetchedData>;
-    /** HDR 预滤波后台执行:纹理先以未滤波状态交付,预滤波完成后原地升级 */
-    deferPrefilter?: boolean;
+    /** true 立即在后台执行，"warmup" 交给首帧预热阶段执行。 */
+    deferPrefilter?: boolean | "warmup";
   }
 ): Promise<UnityReflectionProbeRuntime> {
   const definition = options.definition ?? UNITY_PRE_REFLECTION_PROBE_001;
@@ -451,14 +502,15 @@ export async function createUnityReflectionProbe(
     return createNoReflectionProbeRuntime(intensity, definition);
   }
 
-  const { texture, prefilterMode } = probeTexture;
+  const { texture } = probeTexture;
   restoreReflectionProbe(scene, probeTexture, definition.specularFilteringQuality);
   scene.environmentTexture = texture;
 
   return {
     enabled: true,
     texture,
-    prefilterMode,
+    get prefilterMode() { return probeTexture.prefilterMode; },
+    warmupPrefilter: probeTexture.warmupPrefilter,
     intensity,
     specularScale: intensity * definition.webSpecularScale,
     specularMipScale: definition.specularMipScale,

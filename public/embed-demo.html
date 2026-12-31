@@ -286,6 +286,25 @@
         Back_DisplayCase: []
       });
 
+      function catPreset(count) {
+        const title = count === 4 ? "四只猫 · 四变" : "四只猫 · 三变";
+        const root = "./assets/demo/card/cats/";
+        return {
+          label: `Lenticular Card — ${title}`,
+          ja: `4匹の猫・${count}絵柄`,
+          detail: () => makeCardDetail({
+            id: count === 4 ? "demo-cats-four" : "demo-cats-three",
+            type: "lenticular_card",
+            name: title,
+            front: root + "orange.webp",
+            extras: {
+              lens_lpi: 75,
+              frame_textures: ["gray", "white", "tuxedo"].slice(0, count - 1).map(name => root + name + ".webp")
+            }
+          })
+        };
+      }
+
       const PRESETS = {
         "ugc-badge-laser": {
           ja: "缶バッジ・アストロラーベのホログラム",
@@ -403,6 +422,8 @@
               materialCollection: emptyCollection("THBH_Rarity4_56", ["Mat_CardFace_THBH_56"], ["Mat_CardMid_002"], ["Mat_CardBack_003"])
             })
         },
+        "demo-cats-four": catPreset(4),
+        "demo-cats-three": catPreset(3),
         "demo-tidal-reverie": {
           label: "Lenticular Card — 鲸跃日夜",
           ja: "昼と夜を跳ぶクジラ",
