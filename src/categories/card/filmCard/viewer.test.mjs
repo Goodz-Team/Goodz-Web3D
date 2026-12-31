@@ -66,6 +66,7 @@ test("《荷塘青雨》的 GLB 与印刷参数一致，扫光与印刷贴图独
   assert.equal(scene.clearColor.a, 0);
   const print = scene.getMaterialByName("film-print");
   assert.equal(print.needAlphaBlending(), false);
+  assert.ok(!print.options.defines.includes("#define FILM_DERIVATIVES"));
   const { lightRamp, glossOilDistort } = CARD_CATEGORY.sharedAssets.textures;
   const textures = print.getActiveTextures();
   const urls = [lightRamp, glossOilDistort, item.frontTextureUrl, item.filmCard.frameMaskUrl];
@@ -84,8 +85,11 @@ test("《荷塘青雨》的 GLB 与印刷参数一致，扫光与印刷贴图独
 
 test("《荷塘青雨》仿胶片卡使用纯白背景，无背景图层", async t => {
   const { scene, spec } = await setupViewer(t);
+  scene.getEngine().getCaps().standardDerivatives = true;
   await spec.afterTuneMeshes({ scene, meshes: [], postProcessing: { linearOutputActive: true } });
   assert.deepEqual(scene.clearColor.asArray(), [1, 1, 1, 1]);
   assert.equal(scene.layers?.length ?? 0, 0);
-  assert.equal(scene.getMaterialByName("film-print").needAlphaBlending(), true);
+  const print = scene.getMaterialByName("film-print");
+  assert.equal(print.needAlphaBlending(), true);
+  assert.ok(print.options.defines.includes("#define FILM_DERIVATIVES"));
 });

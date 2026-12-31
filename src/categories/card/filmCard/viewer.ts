@@ -68,7 +68,10 @@ export function filmCardSpec(
           "fresnelEnabled", "fresnelRange", "fresnelRangeSub", "fresnelPower", "fresnelSoft", "fresnelSoftSub"
         ],
         samplers: ["portrait", "frameMask", "lightRampTex", "glossOilDistortTex"],
-        defines: whiteBackground ? ["#define FILM_WHITE_BACKGROUND"] : [],
+        defines: [
+          ...(whiteBackground ? ["#define FILM_WHITE_BACKGROUND"] : []),
+          ...(scene.getEngine().getCaps().standardDerivatives ? ["#define FILM_DERIVATIVES"] : [])
+        ],
         // Transparent canvases need straight alpha for the host page to composite.
         needAlphaBlending: whiteBackground
       });

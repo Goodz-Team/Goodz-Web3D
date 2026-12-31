@@ -34,6 +34,9 @@ void main() {
 }`;
 
 export const fragmentSource = `
+#ifdef FILM_DERIVATIVES
+#extension GL_OES_standard_derivatives : enable
+#endif
 precision highp float;
 uniform sampler2D portrait;
 uniform sampler2D frameMask;
@@ -161,7 +164,10 @@ void main() {
   // Apply gloss to premultiplied color so lighting never changes transmission.
   color = mix(color, vec3(alpha), gloss);
   // Shade the seam even when the recessed wall projects to less than a pixel.
-  float edgeWidth = max(2.4, 1.15 * fwidth(distanceToLip));
+  float edgeWidth = 2.4;
+  #ifdef FILM_DERIVATIVES
+  edgeWidth = max(edgeWidth, 1.15 * fwidth(distanceToLip));
+  #endif
   vec3 edgeColor = vec3(0.176, 0.185, 0.174);
   float seam = (1.0 - relief.y) * (1.0 - smoothstep(0.0, edgeWidth, abs(distanceToLip)));
   color = mix(color, edgeColor, seam);
