@@ -27,6 +27,9 @@ type ViewerControllerOptions = {
 };
 
 export function createViewerController({ app, canvas }: ViewerControllerOptions) {
+  const fps = new URLSearchParams(window.location.search).get("fps") === "1"
+    ? document.createElement("span")
+    : null;
   let activeViewer: ViewerRuntime | null = null;
   let disposeLenticularCanvas: (() => void) | null = null;
   let activeViewerRouteKey: string | null = null;
@@ -59,6 +62,7 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
   ) {
     cleanupBacklightToggle();
     app.innerHTML = renderViewerShell(category, item, status, statusMessage);
+    if (status === "ready" && fps) app.append(fps);
     if (status === "ready" && activeViewer?.backlightControl) {
       const { controls, dispose } = createViewerBacklightToggle(activeViewer.backlightControl);
       disposeBacklightToggle = dispose;
@@ -149,6 +153,13 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
           return;
         }
 
+        if (fps) {
+          fps.className = "viewer-fps";
+          fps.textContent = "";
+          runtime.observeFps?.((value) => {
+            fps.textContent = `${Math.round(value)} FPS`;
+          });
+        }
         activeViewer = runtime;
         activeViewerRouteKey = routeKey;
         if (category.id === "lenticular_card") {

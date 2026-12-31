@@ -239,6 +239,16 @@ export function createCardBagViewerLifecycle({
 
   return {
     resize: handleResize,
+    observeFps(update: (fps: number) => void) {
+      let lastUpdate = 0;
+      engine.onEndFrameObservable.add(() => {
+        const now = performance.now();
+        if (now - lastUpdate >= 500) {
+          lastUpdate = now;
+          update(engine.getFps());
+        }
+      });
+    },
     setActive,
     setDisplayRegion,
     setRotation(yawDegrees: number, pitchDegrees?: number, options?: SetTurntableRotationOptions) {
