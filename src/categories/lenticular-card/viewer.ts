@@ -122,6 +122,7 @@ function lenticularCardSpec(
   void frames.catch(() => undefined);
   return {
     ...lenticularStage(canvas, item, assets, options, artwork),
+    parallelShaderWarmup: item.kind === "print",
     // 印刷卡所有帧和横版附加帧均由 loadLenticularFrames 单独校验。
     imageTextureLimits: [
       ...collectImageSourceLimits([artwork?.frontTextureUrl, artwork?.backTextureUrl], LENTICULAR_CONFIG.maxImageEdge),

@@ -105,6 +105,12 @@
 - **横版双图**　省略 `lens_lpi` 后只读取 `frame_textures[0]` 作为图 B。横版推荐 **1760 × 1270 像素**。图 B 缺失、加载失败、超限或与图 A 尺寸不符时仍显示图 A。
 - **单图水印预览**　使用 `mountGoodzViewerPreview` 时须提供 `main_texture_sample`。正面只加载这张水印图，跳过 `main_texture` 和 `frame_textures`。75 线竖版使用 UGC 默认卡背，不生成交错印版。横版仍可通过 `main_texture_back` 指定卡背。
 
+## 首次加载
+
+75 线竖卡在支持 `KHR_parallel_shader_compile` 的设备上并行预热当前变数的柱镜、纸芯和环境反射程序。正反面复用同一柱镜程序。预热完成后，查看器先渲染一帧再移除加载遮罩。iOS 安全模式和不支持该扩展的设备沿用原加载流程。Bloom 有效强度为 0 时跳过泛光处理，保留调色与抗锯齿。
+
+检查冷启动时，用全新浏览器配置打开详情页，从 `window.__badgeDebugGetLog()` 的 JSON 记录中对照 `loading.runtime.shaderWarmup.done`、`loading.runtime.firstFrame.done` 和 `loading.app.ready`。首帧的 `renderDurationMs` 仅统计首次渲染调用，预热时间计入整体等待时间。可用录屏核对预热期间转圈动画的连续性。
+
 ## 固定角度检查
 
 演练场加载完成后，在浏览器控制台调用 `window.goodzEmbedViewer.setRotation(yaw, 0, { animate: false })`，将 `yaw` 替换为表中的角度数值。右拖对应负偏角，左拖对应正偏角。检查背面时加 180°，例如四变的 166° 对应背面图 B。
