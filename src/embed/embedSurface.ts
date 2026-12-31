@@ -57,6 +57,11 @@ function ensureEmbedStyles() {
   -webkit-tap-highlight-color: transparent;
 }
 
+.goodz-viewer-canvas:focus-visible {
+  outline: 3px solid #7fd7ce;
+  outline-offset: -5px;
+}
+
 .goodz-viewer-viewport {
   position: absolute;
   inset: 0;

@@ -52,6 +52,11 @@ button {
   background: #050509;
 }
 
+.viewer-canvas:focus-visible {
+  outline: 3px solid #7fd7ce;
+  outline-offset: -5px;
+}
+
 .viewer-canvas[hidden] {
   display: none;
 }

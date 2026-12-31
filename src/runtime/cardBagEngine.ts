@@ -97,6 +97,8 @@ export async function createCardBagEngine({
   let engine!: Engine;
   try {
     engine = new Engine(iosWebglContext ?? canvas, engineAntialias, engineOptions);
+    engine.canvasTabIndex = 0;
+    canvas.tabIndex = 0;
     disableBabylonParallelShaderCompilation(engine);
   } catch (error) {
     writeLoadingTimelineMark("loading.runtime.engine.error", loadingTimeline, {

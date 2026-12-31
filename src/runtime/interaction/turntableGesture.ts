@@ -238,6 +238,22 @@ export function createTurntableGestureController(options: TurntableGestureOption
     }
   }
 
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "Home") {
+      setRotation(0, 0, { animate: false });
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const step = event.key === "ArrowLeft" ? 15 : -15;
+      setRotation(getRotation().yaw + step, undefined, { animate: false });
+    } else {
+      return;
+    }
+    event.preventDefault();
+    applyRotation();
+  }
+
+  options.canvas.addEventListener("keydown", onKeyDown);
+
   function getObjectFacingPitchDragSign() {
     const yaw = initialYawRadians + objectYaw;
     // When the back side faces the camera, vertical drag feels inverted unless pitch sign is flipped.
@@ -305,6 +321,7 @@ export function createTurntableGestureController(options: TurntableGestureOption
       options.canvas.removeEventListener("pointermove", onPointerMove);
       options.canvas.removeEventListener("pointerup", endObjectDrag);
       options.canvas.removeEventListener("pointercancel", endObjectDrag);
+      options.canvas.removeEventListener("keydown", onKeyDown);
     }
   };
 }
