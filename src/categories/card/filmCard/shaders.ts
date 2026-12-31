@@ -6,6 +6,9 @@ attribute vec2 uv;
 uniform mat4 world;
 uniform mat4 worldViewProjection;
 uniform vec2 halfThickness;
+uniform vec2 lightRampPivot;
+uniform float rampAngle;
+varying vec4 rampAxis;
 varying vec2 printUV;
 varying vec3 worldPosition;
 varying vec3 worldNormal;
@@ -19,6 +22,14 @@ void main() {
   relief = vec2((halfThickness.x - abs(position.z)) / (halfThickness.x - halfThickness.y), 1.0 - abs(normal.z));
   worldPosition = (world * vec4(position, 1.0)).xyz;
   worldNormal = normalize(mat3(world) * normal);
+  // Use the regular card's ramp axis without import scale or the mirrored GLB root.
+  float angle = radians(rampAngle);
+  vec2 axis = vec2(cos(angle), sin(angle));
+  vec3 x = normalize(world[0].xyz);
+  vec3 y = normalize(world[1].xyz);
+  rampAxis.xyz = axis.x * x + axis.y * y;
+  rampAxis.z *= sign(dot(cross(x, y), world[2].xyz));
+  rampAxis.w = lightRampPivot.x - dot(lightRampPivot, axis);
   gl_Position = worldViewProjection * vec4(position, 1.0);
 }`;
 
@@ -26,6 +37,13 @@ export const fragmentSource = `
 precision highp float;
 uniform sampler2D portrait;
 uniform sampler2D frameMask;
+uniform sampler2D lightRampTex;
+uniform sampler2D glossOilDistortTex;
+uniform vec4 glossOilDistortTexST;
+uniform vec3 defaultLightColor;
+uniform float lightRampScale, defaultDistortScaleGloss;
+uniform float fresnelEnabled, fresnelPower, fresnelRange, fresnelRangeSub, fresnelSoft, fresnelSoftSub;
+varying vec4 rampAxis;
 uniform vec4 aperture;
 uniform vec4 apertureRadii;
 uniform vec2 cornerRadiusUV;
@@ -39,6 +57,21 @@ varying vec2 relief;
 
 vec3 linearColor(vec3 c) {
   return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+// The film uses a flat normal and the regular card's base reflection without finish masks.
+vec3 frontReflection(vec3 viewDir, float facing) {
+  float projected = dot(viewDir, rampAxis.xyz) + rampAxis.w;
+  float wave = abs(fract(projected) * 2.0 - 1.0);
+  vec2 noiseUV = printUV * glossOilDistortTexST.xy + glossOilDistortTexST.zw;
+  float noise = linearColor(texture2D(glossOilDistortTex, noiseUV).rgb).r;
+  float u = clamp(wave, 0.01, 0.99) * lightRampScale + (noise - 0.25) * defaultDistortScaleGloss;
+  vec3 ramp = linearColor(texture2D(lightRampTex, vec2(u, 0.0)).rgb);
+  float grazing = clamp(1.0 - facing, 0.0001, 0.999);
+  float diff = fresnelRange - fresnelRangeSub
+    + fresnelPower * (pow(grazing, fresnelSoft) - pow(grazing, fresnelSoftSub));
+  float mask = fresnelEnabled > 0.5 ? clamp(diff, 0.0, 1.0) : 1.0;
+  return defaultLightColor * ramp * mask;
 }
 
 float grain(vec2 cell) {
@@ -113,17 +146,13 @@ void main() {
     alpha = frostAlpha + sticker;
 
     float frost = 1.0 + 0.10 * frostGrain(px * 0.82) * smoothstep(0.03, 0.62, facing);
-    gloss = 0.022 + 0.07 * pow(light, 5.0) + 0.03 * exp(-8.0 * strip * strip) + 0.08 * fresnel;
     if (reverseSide > 0.5) {
+      gloss = 0.022 + 0.07 * pow(light, 5.0) + 0.03 * exp(-8.0 * strip * strip) + 0.08 * fresnel;
       vec3 underprint = mix(pigment, vec3(0.39, 0.495, 0.56) + 0.38 * pigment, whiteInk);
       color = (color + underprint * (0.88 + 0.12 * max(dot(N, key), 0.0)) * sticker) * frost;
     } else {
-      // The glossy highlight spans both the artwork and the frosted film.
-      color = color * frost + pigment * sticker;
-      float shine = 0.005 + 0.21 * pow(light, 72.0) + 0.085 * exp(-260.0 * strip * strip) + 0.3 * fresnel;
-      float reflection = dot(R, normalize(vec3(1.0, -0.46, 0.3)));
-      shine = mix(shine, 1.0, 0.72 * exp(-3900.0 * reflection * reflection));
-      gloss = mix(gloss * (1.0 - sticker), 1.0, shine);
+      // Scale reflected light by film coverage without changing transmission.
+      color = color * frost + pigment * sticker + alpha * frontReflection(V, facing);
     }
     float shadow = 0.56 * exp(-0.42 * max(distanceToLip, 0.0));
     color *= 1.0 - shadow;

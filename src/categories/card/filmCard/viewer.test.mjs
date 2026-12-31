@@ -4,6 +4,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/loaders/glTF/index.js";
 import { CARD_CATEGORY } from "../catalog.ts";
@@ -44,7 +45,7 @@ async function setupViewer(t) {
   return { scene: new Scene(engine), spec };
 }
 
-test("《荷塘青雨》的 GLB 与印刷参数一致，透明画布上使用独立彩印和遮罩", async t => {
+test("《荷塘青雨》的 GLB 与印刷参数一致，扫光与印刷贴图独立采样", async t => {
   const { scene, spec } = await setupViewer(t);
   assert.equal(spec.modelUrl, item.filmCard.modelUrl);
   assert.notEqual(spec.modelUrl, CARD_CATEGORY.sharedAssets.models.cardModelUrl);
@@ -65,7 +66,20 @@ test("《荷塘青雨》的 GLB 与印刷参数一致，透明画布上使用独
   assert.equal(scene.clearColor.a, 0);
   const print = scene.getMaterialByName("film-print");
   assert.equal(print.needAlphaBlending(), false);
-  assert.deepEqual(print.getActiveTextures().map(t => t.url), [item.frontTextureUrl, item.filmCard.frameMaskUrl]);
+  const { lightRamp, glossOilDistort } = CARD_CATEGORY.sharedAssets.textures;
+  const textures = print.getActiveTextures();
+  const urls = [lightRamp, glossOilDistort, item.frontTextureUrl, item.filmCard.frameMaskUrl];
+  assert.deepEqual(textures.map(texture => texture.url).sort(), urls.sort());
+  for (const texture of textures) {
+    const { url } = texture;
+    assert.ok(spec.imageTextureLimits.some(limit => limit.url === url), url);
+    const reflection = url === lightRamp || url === glossOilDistort;
+    const wrap = reflection ? Texture.WRAP_ADDRESSMODE : Texture.CLAMP_ADDRESSMODE;
+    assert.equal(texture.wrapU, wrap);
+    assert.equal(texture.wrapV, wrap);
+    assert.equal(texture.samplingMode, reflection ? Texture.BILINEAR_SAMPLINGMODE : Texture.TRILINEAR_SAMPLINGMODE);
+    if (reflection) assert.equal(texture.gammaSpace, false);
+  }
 });
 
 test("《荷塘青雨》仿胶片卡使用纯白背景，无背景图层", async t => {
