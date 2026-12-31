@@ -20,7 +20,7 @@
 - `acrylic/`：亚克力吊坠，钥匙链复用 CardBag，玻璃与贴纸使用 Glass/Sticker shader。
 - `standee/`：亚克力立牌，复用 Glass/Sticker shader 并维护立牌场景和底座参数。
 - `acrylic-block/`：亚克力方砖，支持横款/竖款共享模型、独立正反贴纸与玻璃侧壁折射。
-- `card/`：普通卡牌，正面/背面使用 `src/card/`（Unlit Card shader），中框使用 `src/cardbag/`。
+- [`card/`](./card/README.md) 包含普通卡牌与仿胶片卡。普通卡正反面使用 `src/card/`，仿胶片卡使用独立的开窗模型和印刷材质，两者的侧边均使用 `src/cardbag/`。
 - `physical/pack/`：实物吧唧包，复用 `CardBag.shader` 端口。
 - `ugc-badge/`：UGC 吧唧，按材质名切换正面镀膜/镭射效果。
 - `ugc-card/`：UGC 卡牌，支持 CardBag 与 Card_Lit 正背面材质。
