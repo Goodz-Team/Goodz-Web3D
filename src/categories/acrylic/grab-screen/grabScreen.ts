@@ -413,6 +413,15 @@ export function createAcrylicGrabTexture(scene: Scene, engine: Engine) {
       return;
     }
 
+    // Shadow maps also notify group observers with the active camera. Their depth
+    // is never the glass background. Keep color targets (including screenshots).
+    for (const light of scene.lights) {
+      const generator = light.getShadowGenerator(info.camera) ?? light.getShadowGenerator();
+      if (generator?.getShadowMap()?.renderPassIds.includes(engine.currentRenderPassId)) {
+        return;
+      }
+    }
+
     blitCurrentFramebufferToTexture(engine, texture, state);
   });
 
