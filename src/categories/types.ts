@@ -11,6 +11,7 @@ export type CategoryId =
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
+  | "layered_standee"
   | "acrylic_block"
   | "card"
   | "lenticular_card"

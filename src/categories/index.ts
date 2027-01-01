@@ -5,6 +5,7 @@ import type { CardItem, CardSharedAssets } from "./card/catalog";
 import type { ClearCardItem, ClearCardSharedAssets } from "./clear-card/catalog";
 import type { EnamelPinItem, EnamelPinSharedAssets } from "./enamel-pin/catalog";
 import type { FilmItem, FilmSharedAssets } from "./film/catalog";
+import type { LayeredStandeeItem } from "./layered-standee/catalog";
 import type { LenticularCardItem } from "./lenticular-card/catalog";
 import type { PhysicalPackItem, PhysicalPackSharedAssets } from "./physical/pack/catalog";
 import type { ShikishiItem, ShikishiSharedAssets } from "./shikishi/catalog";
@@ -84,6 +85,18 @@ export async function createGoodzViewer(
 
   try {
     switch (category.id) {
+      case "layered_standee": {
+        return createTimedCategoryViewer(
+          canvas,
+          category.id,
+          item as LayeredStandeeItem,
+          category.sharedAssets,
+          options,
+          importStartedAt,
+          () => import("./layered-standee/viewer"),
+          (viewerModule) => viewerModule.createLayeredStandeeViewer
+        );
+      }
       case "batchi": {
         return createTimedCategoryViewer(
           canvas,
