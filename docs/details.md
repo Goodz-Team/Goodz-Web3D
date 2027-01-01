@@ -12,6 +12,7 @@
 | 🎞️ **Instant Film**<br>🎞️ **拍立得 / 相纸**<br>フォト風カード | [`instant_film`](../src/categories/film/README.md) | Film paper normal grain + gold / silver foil stamping<br>相纸表面法线肌理、烫金 / 烫银工艺反光<br>紙の質感と金・銀の箔押し | `CardBag` |
 | 💎 **Acrylic Charms**<br>💎 **亚克力吊坠**<br>アクリルチャーム | [`acrylic`](../src/categories/acrylic/README.md) | Multi-pass glass refraction, glowing edge bevels, double-sided print + metallic keyring<br>多 Pass 玻璃折射、边缘高光、双面夹层贴纸 + 金属钥匙链五金<br>屈折、両面印刷、金属リング | `Glass` + `Sticker` + `CardBag`<br>`Glass`、`Sticker`、`CardBag` |
 | 🧍 **Acrylic Standees**<br>🧍 **亚克力立牌**<br>アクリルスタンド | [`acrylic_stand`](../src/categories/standee/README.md) | Independent vertical stand & base plate, glass transparency & environment reflections<br>独立立牌与底座结构、玻璃透明折射与环境反射<br>切り抜いた本体と台座への映り込み | `Glass` + `Sticker`<br>`Glass`、`Sticker` |
+| **Layered acrylic stand**<br>多层立牌<br>ジオラマアクリルスタンド | [`layered_standee`](../src/categories/layered-standee/catalog.ts) | Two to four plates in a slotted base, with cast shadows and continuous cut edges<br>两至四块竖板插入底座，带投影和连续的切边亮线<br>台座の溝に差し込む2〜4枚のパーツ。落ち影と切り口の光を表現 | `ShaderMaterial` |
 | 🧊 **Acrylic Blocks**<br>🧊 **亚克力方砖**<br>アクリルブロック | [`acrylic_block`](../src/categories/acrylic-block/README.md) | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights<br>横款 / 竖款双面印刷方砖、厚侧壁折射与边缘高光<br>厚みのある板の側面を通る光（縦型・横型） | `Glass` + `Sticker`<br>`Glass`、`Sticker` |
 | 🃏 **Collectible Cards**<br>🃏 **多工艺卡牌**<br>コレクションカード | [`card`](../src/categories/card/README.md) | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel)<br>24 阶段 Unlit 工艺管线（双层镭射、光油、覆膜、烫金、折光、双层 Fresnel）<br>ニス、箔、屈折などを重ねる24段階の処理 | `Card` + `CardBag`<br>`Card`、`CardBag` |
 | ✨ **UGC Cards**<br>✨ **UGC 卡牌**<br>オリジナルカード | [`ugc-card`](../src/categories/ugc-card/README.md) | Dynamic front/back artwork & craft masks with lit card shaders & presets<br>动态正背卡图与工艺遮罩，支持光照卡牌与多套材质预设<br>表裏の絵柄と加工マスク | `CardBag` + `Card_Lit`<br>`CardBag`、`Card_Lit` |
@@ -19,6 +20,14 @@
 | 🖼️ **Shikishi Boards**<br>色纸<br>色紙 | [`shikishi`](../src/categories/shikishi/README.md) | Paper grain, metallic signatures and foil edges<br>纸张纹理、金属笔签名与箔边<br>紙の質感、メタリックなサインと箔の縁取り | `shikishi*` |
 | 🪟 **Clear Cards**<br>🪟 **透卡**<br>クリアカード | [`clear_card`](../src/categories/clear-card/README.md) | Transparent resin, optional metal edging and double-sided prints<br>透明树脂、可选金属包边与双面印刷<br>透明な樹脂と両面印刷。金属の縁取りも選択可能 | `clearCard*` |
 | 🛍️ **Foil Packs**<br>🛍️ **实物包装 / 吧唧包**<br>ブラインドパック | [`physical`](../src/categories/physical/pack/README.md) | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker<br>盲袋袋身正背面镭射材质 + 可替换封口贴纸<br>表裏の金属光沢と貼り替えられるシール | `CardBag` |
+
+## Layered acrylic stand / 多层立牌 / ジオラマアクリルスタンド
+
+Open the [embed demo](../public/embed-demo.html?preset=layered-standee) and select **Layered acrylic stand**. In `cardDetail.card`, set `type` to `layered_standee`, `main_texture` to the base image URL and `plate_textures` to 2–4 image URLs in back-to-front order. Use the demo cutouts (rear disc, zero to two figures, front cloud). Slots are spaced automatically. Drag to rotate.
+
+打开嵌入示例，选择多层立牌。在 `cardDetail.card` 中把 `type` 设为 `layered_standee`，`main_texture` 填底座图网址，`plate_textures` 从后到前填 2–4 张图的网址。图片须匹配示例的固定轮廓（后排圆盘、中间零至两个人形、前排云朵）。底座自动分配插槽，拖动即可旋转。
+
+埋め込みデモで「ジオラマアクリルスタンド」を選びます。`cardDetail.card` の `type` を `layered_standee` に設定し、`main_texture` に台座の画像 URL、`plate_textures` に奥から手前の順で2〜4枚の画像 URL を指定します。デモの固定の輪郭（奥の円盤、中央の人物0〜2枚、手前の雲）に合わせてください。台座の溝は自動で配置されます。ドラッグで回転できます。
 
 ## Badge films / 吧唧膜 / 缶バッジのフィルム
 

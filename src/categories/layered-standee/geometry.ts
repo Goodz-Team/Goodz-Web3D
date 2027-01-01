@@ -2,6 +2,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { LayeredStandeeItem, Plate } from "./catalog";
 
 type Point = [number, number];
+const BEVEL = 5;
 
 function outline(plate: Plate): Point[] {
   return plate.outline.map(([x, y]) => [
@@ -55,6 +56,21 @@ function slab(rings: Point[][], thickness: number, horizontal: boolean) {
     indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
   }
 
+  // A bevel just inside the cut keeps the silhouette continuous when the wall is edge-on.
+  function rim(ring: Point[], outward: Point[]) {
+    const start = positions.length / 3, count = ring.length;
+    ring.forEach(([x, y], i) => {
+      const [px, py] = outward[(i + count - 1) % count], [qx, qy] = outward[i];
+      const k = BEVEL / Math.max(.5, 1 + px * qx + py * qy);
+      const nx = px + qx, ny = py + qy, length = Math.hypot(nx, ny) || 1;
+      positions.push(x, y, 0, x - nx * k, y - ny * k, 0);
+      normals.push(nx / length, ny / length, 0, nx / length, ny / length, 0);
+      uvs.push(0, .5, 1, .5);
+      const a = start + i * 2, b = start + (i + 1) % count * 2;
+      indices.push(a, b, b + 1, a, b + 1, a + 1);
+    });
+  }
+
   for (let i = 1; i < levels.length; i++) {
     const bottom = levels[i - 1], top = levels[i];
     const sides = edges.filter(({ a, b }) => Math.min(a[1], b[1]) <= bottom && Math.max(a[1], b[1]) >= top)
@@ -81,6 +97,7 @@ function slab(rings: Point[][], thickness: number, horizontal: boolean) {
       const join = ([u, v]: Point): Point => x * u + y * v > .55 ? [(x + u) / 2, (y + v) / 2] : [x, y];
       quad([a, b, b, a], [join(outward[(i + ring.length - 1) % ring.length]), join(outward[next])]);
     });
+    if (!horizontal) rim(ring, outward);
   }
   const data = new VertexData();
   Object.assign(data, { positions, indices, normals, uvs });

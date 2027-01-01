@@ -2,6 +2,7 @@ import { BLOCK_CATEGORY } from "../categories/acrylic-block/catalog";
 import type { ClearCardMetalPreset } from "../categories/clear-card/types";
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
+import { layeredArtwork } from "../categories/layered-standee/catalog";
 import { LENTICULAR_CONFIG, normalizePrintFrameUrls } from "../categories/lenticular-card/config";
 import {
   UGC_CARD_FRONT_CARD_LIT_MATERIALS,
@@ -18,6 +19,7 @@ export type GoodzCategoryId =
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
+  | "layered_standee"
   | "acrylic_block"
   | "card"
   | "lenticular_card"
@@ -44,6 +46,9 @@ export function selectFrontTexture(detail: CardDetailResult, preview: boolean): 
   const card = { ...detail.card, main_texture: sample, base_img_ui: sample };
   // 只有第一帧有水印预览图。不要让原始附加帧进入预览缓存或纹理加载流程。
   if (card.type.toLowerCase() === "lenticular_card") delete card.frame_textures;
+  if (card.type.toLowerCase() === "layered_standee" && Array.isArray(card.plate_textures)) {
+    card.plate_textures = card.plate_textures.map(() => sample);
+  }
   return { ...detail, card, [samplePreview]: true };
 }
 
@@ -271,6 +276,9 @@ export function buildItemFromCardDetail(
         backTextureUrl: card.main_texture_back?.trim() || card.main_texture
       };
     }
+
+    case "layered_standee":
+      return { ...base, ...layeredArtwork(card.main_texture, card.plate_textures) };
 
     case "acrylic_stand":
       return {

@@ -29,12 +29,11 @@ varying vec3 local, point, side;
 varying vec2 edge;
 uniform vec3 eye, light;
 uniform vec2 baseSize;
-uniform vec4 rect[4], depth, sway;
+uniform vec4 rect[4], depth;
 uniform sampler2D baseInk;
 ${maps.map(map => `uniform sampler2D ${map};`).join("\n")}
 
 vec2 imageUV(vec2 p, int i) {
-  p.x -= sway[i] * max(0., p.y);
   return p * rect[i].xy + rect[i].zw;
 }
 bool inside(vec2 p) {
@@ -51,6 +50,12 @@ float coverage(vec3 p, int i, sampler2D ink) {
 }
 void main() {
   vec3 v = normalize(eye - point);
+  if (edge.y > .2 && edge.y < .8) {
+    float lit = .5 + .5 * dot(normalize(side.xy), normalize(vec2(-.5, .86)));
+    vec3 rimColor = mix(vec3(.50, .64, .76), vec3(.97, .99, 1.), smoothstep(.25, .8, lit));
+    gl_FragColor = vec4(rimColor, .82 * (1. - smoothstep(.55, 1., edge.x)));
+    return;
+  }
   if (edge.y > .5) {
     vec3 n = normalize(side);
     vec3 r = reflect(-v, n);
@@ -86,7 +91,7 @@ void main() {
 }`;
   const material = new ShaderMaterial("cut-acrylic", scene, { vertexSource, fragmentSource }, {
     attributes: ["position", "normal", "uv"],
-    uniforms: ["world", "worldViewProjection", "eye", "light", "baseSize", "rect", "depth", "sway"],
+    uniforms: ["world", "worldViewProjection", "eye", "light", "baseSize", "rect", "depth"],
     samplers: [...maps, "baseInk"],
     needAlphaBlending: true
   });

@@ -1,5 +1,4 @@
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import "@babylonjs/core/Culling/ray";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
@@ -11,14 +10,14 @@ import { getUnityRenderDevicePixelRatio } from "../../config/unityScene";
 import { createTurntableGestureController } from "../../runtime/interaction/turntableGesture";
 import type { ViewerRuntime } from "../../runtime/viewerTypes";
 import type { CategoryViewerOptions } from "../types";
-import { orderedPlates, type LayeredStandeeItem } from "./catalog";
+import { artworkError, orderedPlates, type LayeredStandeeItem } from "./catalog";
 import { baseGeometry, plateGeometry } from "./geometry";
 import { acrylicMaterial } from "./material";
 
-function loadPrint(scene: Scene, url: string) {
+function loadPrint(scene: Scene, url: string, index?: number) {
   return new Promise<Texture>((resolve, reject) => {
     const texture = new Texture(url, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE,
-      () => resolve(texture), () => reject(new Error("Could not load acrylic artwork.")));
+      () => resolve(texture), () => reject(artworkError(index)));
     texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
   });
 }
@@ -97,7 +96,18 @@ export async function createLayeredStandeeViewer(
       resize();
     }, { signal });
 
-    const textures = await Promise.all([...plates.map(p => p.image), item.baseUrl].map(url => loadPrint(scene, url)));
+    const loading = Promise.all([
+      ...plates.map((plate, i) => loadPrint(scene, plate.image, i)),
+      loadPrint(scene, item.baseUrl)
+    ]);
+    const request = options.signal;
+    const textures = request ? await Promise.race([
+      loading,
+      new Promise<never>((_, reject) => {
+        request.throwIfAborted();
+        request.addEventListener("abort", () => reject(request.reason), { once: true, signal });
+      })
+    ]) : await loading;
     const baseSize = new Vector2(item.base.width, item.base.depth);
     const layers = textures.map((_, i) => {
       const plate = plates[i];
@@ -105,57 +115,23 @@ export async function createLayeredStandeeViewer(
       mesh.parent = root;
       mesh.position.z = plate ? -plate.z : 0;
       const data = plate ? plateGeometry(plate, item.thickness) : baseGeometry(item);
-      data.applyToMesh(mesh, true);
+      data.applyToMesh(mesh);
       const material = acrylicMaterial(scene, plates, textures, i);
       material.setVector3("eye", camera.position);
       material.setVector2("baseSize", baseSize);
       mesh.material = material;
-      return { mesh, material, positions: Float32Array.from(data.positions!), start: -Infinity, sway: 0 };
+      return { mesh, material };
     });
 
-    let press: PointerEvent | undefined;
-    canvas.addEventListener("pointerdown", event => {
-      press = event.isPrimary ? event : undefined;
-    }, { signal });
-    canvas.addEventListener("pointermove", event => {
-      if (press && Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) > 6) press = undefined;
-    }, { signal });
-    canvas.addEventListener("pointercancel", () => { press = undefined; }, { signal });
-    canvas.addEventListener("pointerup", event => {
-      if (!press || press.pointerId !== event.pointerId) return;
-      const down = press;
-      press = undefined;
-      if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > 6) return;
-      const { yaw, pitch } = turntable.getRotation();
-      turntable.setRotation(yaw, pitch, { animate: false });
-      const rect = canvas.getBoundingClientRect();
-      const hit = scene.pick(event.clientX - rect.left, event.clientY - rect.top);
-      const index = layers.findIndex(layer => layer.mesh === hit.pickedMesh);
-      if (index >= 0 && index < plates.length) layers[index].start = performance.now();
-    }, { signal });
-
     const key = new Vector3(-.46, .85, -1).normalize();
-    const sway = [0, 0, 0, 0];
     function draw() {
       turntable.applyRotation();
       const inverse = root.computeWorldMatrix(true).clone().invert();
       const light = Vector3.TransformNormal(key, inverse);
       const eye = Vector3.TransformCoordinates(camera.position, inverse);
-      const now = performance.now();
-      for (const [i, layer] of layers.entries()) {
-        const { material, mesh, positions, start } = layer;
-        const t = (now - start) / 1000;
-        const bend = t < 1 ? .125 * Math.sin(t * Math.PI * 4) * Math.exp(-3.6 * t) : 0;
-        if (bend !== layer.sway) {
-          // Shear only above the slot. Picking uses the same displaced vertices.
-          const moved = positions.slice();
-          for (let j = 0; j < moved.length; j += 3) moved[j] += bend * Math.max(0, moved[j + 1]);
-          mesh.updateVerticesData("position", moved, true);
-          layer.sway = sway[i] = bend;
-        }
+      for (const [i, { material, mesh }] of layers.entries()) {
         mesh.alphaIndex = i === plates.length ? (eye.y < 0 ? 6 : 0) : (eye.z < 0 ? i + 1 : plates.length - i);
         material.setVector3("light", light);
-        material.setArray4("sway", sway);
       }
       scene.render();
     }
