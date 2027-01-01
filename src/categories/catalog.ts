@@ -5,6 +5,7 @@ import { CARD_CATEGORY, type CardCategory, type CardItem } from "./card/catalog"
 import { CLEAR_CARD_CATEGORY, type ClearCardCategory, type ClearCardItem } from "./clear-card/catalog";
 import { ENAMEL_PIN_CATEGORY, type EnamelPinCategory, type EnamelPinItem } from "./enamel-pin/catalog";
 import { FILM_CATEGORY, type FilmCategory, type FilmItem } from "./film/catalog";
+import { LAYERED_STANDEE_CATEGORY, type LayeredStandeeCategory, type LayeredStandeeItem } from "./layered-standee/catalog";
 import {
   LENTICULAR_CARD_CATEGORY,
   type LenticularCardCategory,
@@ -28,6 +29,7 @@ export type GoodzCategory =
   | FilmCategory
   | AcrylicCategory
   | StandeeCategory
+  | LayeredStandeeCategory
   | BlockCategory
   | CardCategory
   | LenticularCardCategory
@@ -42,6 +44,7 @@ export type GoodzItem =
   | FilmItem
   | AcrylicItem
   | StandeeItem
+  | LayeredStandeeItem
   | BlockItem
   | CardItem
   | LenticularCardItem
@@ -57,6 +60,7 @@ export const GOODZ_CATEGORIES = [
   FILM_CATEGORY,
   ACRYLIC_CATEGORY,
   STANDEE_CATEGORY,
+  LAYERED_STANDEE_CATEGORY,
   BLOCK_CATEGORY,
   CARD_CATEGORY,
   LENTICULAR_CARD_CATEGORY,

@@ -116,6 +116,14 @@
           })
           .catch((error) => {
             document.body.dataset.goodzEmbed = "error";
+            if (error?.name === "LayeredStandeeError") {
+              const notice = document.createElement("div");
+              notice.className = "embed-notice";
+              notice.style.background = "#141624";
+              const lang = (params.get("lang") || navigator.language).slice(0, 2).toLowerCase();
+              notice.textContent = error[lang] ?? error.message;
+              container.replaceChildren(notice);
+            }
             console.error("Failed to mount Goodz-Web3D viewer", error);
           });
       }
