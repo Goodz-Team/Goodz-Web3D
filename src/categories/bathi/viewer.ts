@@ -1,5 +1,7 @@
 import { createCardBagViewer } from "../../runtime/cardBagViewer";
 import { writeDebugLog } from "../../debug/log";
+import { collectImageSourceLimits } from "../../platform/imageLimits";
+import { bindLayeredFront } from "./layeredFront";
 import { assetUrl } from "../assetUrl";
 import { ITEM_MAIN_IMAGE_MAX_EDGE } from "../../platform/imageLimits";
 import { generateBadgeBacksideUvs } from "../../runtime/mesh/geometry";
@@ -50,6 +52,7 @@ export async function createBathiViewer(
 ): Promise<ViewerRuntime> {
   const resolveAssetUrl = options.assetUrl ?? assetUrl;
   const frontMaterialId = resolveBadgeFrontMaterialId(item.materialCollection);
+  const layered = frontMaterialId === "Mat_BadgeFront_Layered";
   const frontConfig = frontMaterialId === "Mat_BadgeFront_001"
     ? UNITY_BADGE_CARD_FRONT_001
     : frontMaterialId === "Mat_BadgeFront_002"
@@ -130,6 +133,10 @@ export async function createBathiViewer(
           }
         }
       : undefined,
+    ...(layered && {
+      postProcessing: { bloom: { intensity: 0 }, liftGammaGain: { gamma: 0 } },
+      afterTuneMeshes: context => bindLayeredFront(context, item, sharedAssets.textures.laserNormalTexture)
+    }),
     lights: {
       directional: [
         {
@@ -162,7 +169,11 @@ export async function createBathiViewer(
         maxEdge: ITEM_MAIN_IMAGE_MAX_EDGE,
         label: "3D 谷子主图"
       },
+      ...(layered ? collectImageSourceLimits([
+        item.hotStampingMaskTextureUrl, item.glossOilMaskTextureUrl, item.normalTextureUrl, item.laserNormalTextureUrl
+      ]) : []),
       ...(usesBadge004
+        && !layered
         ? [{
             url: sharedAssets.textures.front004HotStampingCubemap,
             maxEdge: 2048,
@@ -171,6 +182,7 @@ export async function createBathiViewer(
         : [])
     ],
     materials: {
+      ...(layered && { frontSurfaceMode: "external" }),
       assets: {
         frontTexture: item.frontTextureUrl,
         laserMaskTexture: item.laserMaskTextureUrl,
@@ -195,12 +207,15 @@ export async function createBathiViewer(
         frontMultipleTexture: sharedAssets.textures.frontMultipleTexture,
         frontLaserCubemap: sharedAssets.textures.frontLaserCubemap,
         frontHotStampingMaskTexture: usesBadge004
+          && !layered
           ? item.hotStampingMaskTextureUrl ?? sharedAssets.textures.front004HotStampingMaskTexture
           : undefined,
         frontHotStampingDistortTexture: usesBadge004
+          && !layered
           ? sharedAssets.textures.front004HotStampingDistortTexture
           : undefined,
         frontHotStampingCubemap: usesBadge004
+          && !layered
           ? sharedAssets.textures.front004HotStampingCubemap
           : undefined,
         frontHotStampingCubemapOptions: {

@@ -1,4 +1,5 @@
 import type { UnityCardBagMaterialAssets } from "../../cardbag/materialSystem";
+import type { ClearCardMetalPreset } from "../clear-card/types";
 import type { BadgeMaterialCollection } from "./materialConfig";
 import { assetUrl } from "../assetUrl";
 import type { CatalogCategory, CatalogItemBase } from "../types";
@@ -26,6 +27,10 @@ export type BathiItem = CatalogItemBase & {
   frontTextureUrl: string;
   laserMaskTextureUrl: string;
   hotStampingMaskTextureUrl?: string;
+  normalTextureUrl?: string;
+  laserNormalTextureUrl?: string;
+  glossOilMaskTextureUrl?: string;
+  metalPreset?: ClearCardMetalPreset;
   backAddTextureUrl?: string;
   materialCollection?: BadgeMaterialCollection;
 };
@@ -96,6 +101,17 @@ export const BATHI_CATEGORY: BathiCategory = {
         Middle: [],
         Back: ["Mat_BadgeBack"]
       }
+    },
+    {
+      id: "astrolabe-layered",
+      name: "星盘",
+      code: "ASTROLABE-LAYERED",
+      thumbnailUrl: assetUrl("assets/demo/badge/astrolabe-thumb.webp"),
+      frontTextureUrl: assetUrl("assets/demo/badge/astrolabe-front.webp"),
+      laserMaskTextureUrl: assetUrl("assets/demo/badge/astrolabe-laser-mask.webp"),
+      hotStampingMaskTextureUrl: assetUrl("assets/demo/badge/astrolabe-hot-stamping-mask.webp"),
+      glossOilMaskTextureUrl: assetUrl("assets/demo/badge/astrolabe-gloss-mask.webp"),
+      materialCollection: { Front: ["Mat_BadgeFront_Layered"] }
     }
   ]
 };

@@ -6,7 +6,7 @@
 
 | Category<br>品类<br>カテゴリ | ID | Craft & Visual Highlights<br>工艺与视觉亮点<br>見どころ | Shader Family<br>着色器家族<br>シェーダー |
 | :--- | :--- | :--- | :--- |
-| 🏅 **Tin Badges**<br>🏅 **吧唧**<br>缶バッジ | [`batchi`](../src/categories/bathi/README.md) | Metallic base, laser foil, spot hot-stamping, sparkle toggle, brushed back & real-time pin shadows<br>金属底材、镭射层、局部烫金、可切换细闪、背面拉丝与别针实时阴影<br>金属の光沢、ラメ、部分箔、ピンの影 | `CardBag` |
+| 🏅 **Tin Badges**<br>🏅 **吧唧**<br>缶バッジ | [`batchi`](../src/categories/bathi/README.md) | Metallic base, laser foil, spot hot-stamping, sparkle toggle, brushed back & real-time pin shadows. Optional `Mat_BadgeFront_Layered` adds separate holographic, six-color foil and spot varnish masks plus optional embossing.<br>金属底材、镭射层、局部烫金、可切换细闪、背面拉丝与别针实时阴影。可选 `Mat_BadgeFront_Layered`，分别用遮罩控制镭射、六色烫金和局部亮油，可另加压纹。<br>金属の光沢、ラメ、部分箔、ピンの影。オプションの `Mat_BadgeFront_Layered` ではホログラム、6 色の箔押し、部分ニスを個別のマスクで指定でき、エンボスも追加できます。 | `CardBag` |
 | 🎨 **UGC Badges**<br>🎨 **UGC 吧唧**<br>オリジナル缶バッジ | [`ugc-badge`](../src/categories/ugc-badge/README.md) | Dynamic user artwork + switchable laser film / coating presets<br>支持动态传图 + 多套镀膜 / 镭射膜材质预设自由切换<br>自分の絵柄とフィルムの組み合わせ | `CardBag` |
 | 📌 **Enamel Pins**<br>📌 **金属徽章**<br>ピンバッジ | [`enamel_pin`](../src/categories/enamel-pin/README.md) | Reflective metal and enamel relief. Plique-à-jour enamel keychains are also supported.<br>金属反光与珐琅浮雕，也能做空窗珐琅钥匙链<br>金属の光沢と七宝の凹凸。透かし七宝のキーホルダーにも対応 | `enamelPin*` |
 | 🎞️ **Instant Film**<br>🎞️ **拍立得 / 相纸**<br>フォト風カード | [`instant_film`](../src/categories/film/README.md) | Film paper normal grain + gold / silver foil stamping<br>相纸表面法线肌理、烫金 / 烫银工艺反光<br>紙の質感と金・銀の箔押し | `CardBag` |
