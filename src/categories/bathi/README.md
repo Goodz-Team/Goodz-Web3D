@@ -16,3 +16,38 @@ Laser02 的 NoiseCell03 复用 `rendering/cubemap` 的 `singleFace` 路径，将
 `Pre_Badge_004` 的移动端和嵌入式展示区域通过相机投影取景，画布缩放和居中保持烫金的反射方向。`viewer.ts` 仅为该模型提供 `setSparkleEnabled`，即时切换正面 Laser02 及其底色、金属度遮罩，保留主镭射和烫金。
 
 新增吧唧条目时优先补 `public/assets/bathi/items/<id>`，再把 code 加入 catalog。shader 数学继续在 `src/cardbag` 维护，不在本目录复制。
+
+## 分层正面 · Mat_BadgeFront_Layered
+
+把以下 JSON 作为 `mountGoodzViewer` 的 `cardDetail` 传入。示例路径相对于构建目录根部的页面。只保留 `main_texture` 这张工艺底图也能展示哑面印刷。模型、背面和别针默认使用 `Mod_Badge_004` 组合，可通过 `Back` 和 `Middle` 指定其他背面与五金。
+
+```json
+{
+  "card": {
+    "id": 1,
+    "name": "Astrolabe",
+    "type": "batchi",
+    "base_img_ui": "./assets/demo/badge/astrolabe-thumb.webp",
+    "main_texture": "./assets/demo/badge/astrolabe-front.webp",
+    "masking_ink_texture": "./assets/demo/badge/astrolabe-laser-mask.webp",
+    "hot_stamping_texture": "./assets/demo/badge/astrolabe-hot-stamping-mask.webp",
+    "gloss_varnish_texture": "./assets/demo/badge/astrolabe-gloss-mask.webp",
+    "goodz_material": "gold"
+  },
+  "materials": { "Front": ["Mat_BadgeFront_Layered"] }
+}
+```
+
+所有位置图与正方形原画对齐，按红色通道读取，灰度表示覆盖程度。镭射透过油墨，烫金覆盖印刷与镭射，亮油位于最上层。省略某张位置图就关闭对应工艺。
+
+| card 字段 | 用途 |
+| --- | --- |
+| `main_texture` | 必填的正方形印刷原画 |
+| `masking_ink_texture` | 黑色透出镭射，白色用白墨遮住 |
+| `hot_stamping_texture` | 白色区域烫金，黑色区域不烫 |
+| `gloss_varnish_texture` | 白色区域上亮油，黑色区域保持底层效果 |
+| `normal_map_texture` | 可选压纹法线图，未提供时不加压纹 |
+| `holographic_texture` | 可选的单张镭射花纹法线图，默认使用内置花纹，仅在有镭射遮罩时生效 |
+| `goodz_material` | 烫金色可选 `gold`、`silver`、`rose-gold`、`champagne`、`gunmetal`、`holo-silver`。省略或名称未知时使用 `gold` |
+
+`layeredFront.ts` 通过 `frontSurfaceMode: "external"` 仅接管 `BadgeFront`。可复用的印刷与表面工艺计算在 [layered.ts](../../finishes/layered.ts)。原有正面和未知正面名称的回退行为保持不变。

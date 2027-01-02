@@ -105,6 +105,12 @@ export function buildItemFromCardDetail(
         frontTextureUrl: card.main_texture,
         laserMaskTextureUrl: card.masking_ink_texture || undefined,
         hotStampingMaskTextureUrl: card.hot_stamping_texture || undefined,
+        ...(materials?.Front?.includes("Mat_BadgeFront_Layered") && {
+          normalTextureUrl: card.normal_map_texture || undefined,
+          laserNormalTextureUrl: card.holographic_texture || undefined,
+          glossOilMaskTextureUrl: card.gloss_varnish_texture || undefined,
+          metalPreset: resolveClearCardMetalPresetHint(card.goodz_material)
+        }),
         backAddTextureUrl: card.back_texture || undefined,
         materialCollection: materials ?? undefined
       } as GoodzItem;

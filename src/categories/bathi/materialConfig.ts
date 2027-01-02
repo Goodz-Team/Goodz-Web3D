@@ -5,6 +5,7 @@ export type BadgeMaterialCollection = {
 };
 
 export type BadgeFrontMaterialId =
+  | "Mat_BadgeFront_Layered"
   | "Mat_BadgeFront"
   | "Mat_BadgeFront_001"
   | "Mat_BadgeFront_002"
@@ -18,6 +19,10 @@ export type BadgeReflectionProbeName =
 export function resolveBadgeFrontMaterialId(
   materialCollection?: BadgeMaterialCollection
 ): BadgeFrontMaterialId {
+  if (materialCollection?.Front?.includes("Mat_BadgeFront_Layered")) {
+    return "Mat_BadgeFront_Layered";
+  }
+
   if (materialCollection?.Front?.includes("Mat_BadgeFront_BA_Shiroko")) {
     return "Mat_BadgeFront_BA_Shiroko";
   }
@@ -53,6 +58,9 @@ function isBadgeSmoothMaterialId(value: string): value is BadgeSmoothMaterialId 
 export function resolveBadgeBackMaterialId(
   materialCollection?: BadgeMaterialCollection
 ): BadgeBackMaterialId {
+  if (!materialCollection?.Back?.length && resolveBadgeFrontMaterialId(materialCollection) === "Mat_BadgeFront_Layered") {
+    return "Mat_BadgeBack_001";
+  }
   return materialCollection?.Back?.includes("Mat_BadgeBack_001") ? "Mat_BadgeBack_001" : "Mat_BadgeBack";
 }
 
@@ -60,6 +68,9 @@ export function resolveBadgeMiddleMaterialIds(
   materialCollection?: BadgeMaterialCollection
 ): BadgeMiddleMaterialIds {
   const middle = materialCollection?.Middle ?? [];
+  if (!middle.length && resolveBadgeFrontMaterialId(materialCollection) === "Mat_BadgeFront_Layered") {
+    return { pin: "Mat_BadgePin_001", secondaryPin: "Mat_BadgePin_002", smooth: "Mat_BadgeSmooth_001" };
+  }
   const pins = middle.filter(isBadgePinMaterialId);
   const pin = pins[0] ?? "Mat_BadgePin";
   return {
@@ -72,6 +83,7 @@ export function resolveBadgeMiddleMaterialIds(
 export function resolveBadgeModelVariant(
   materialCollection?: BadgeMaterialCollection
 ): BadgeModelVariant {
+  if (resolveBadgeFrontMaterialId(materialCollection) === "Mat_BadgeFront_Layered") return "Mod_Badge_004";
   return resolveBadgeFrontMaterialId(materialCollection) === "Mat_BadgeFront_BA_Shiroko"
     ? "Mod_Badge_004"
     : "Mod_Badge_003";
